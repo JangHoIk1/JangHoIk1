@@ -8,7 +8,7 @@ index.html의 <!-- STATIC_START --> ~ <!-- STATIC_END --> 사이에
 미리 렌더해 넣는다. 자바스크립트가 데이터를 불러오면 이 스냅샷은 인터랙티브 화면으로 바뀐다.
 
 사용 예:
-  python3 tools/build_static.py            # data/latest.json 기준으로 index.html 갱신
+  python3 tools/build_static.py            # data/latest.json 스냅샷 + assets/app.js 인라인 갱신
   python3 tools/build_static.py --data data/sample.json
 """
 from __future__ import annotations
@@ -230,6 +230,21 @@ def main() -> int:
     )
     if n != 1:
         raise SystemExit("index.html의 STATIC_START/STATIC_END 마커를 찾지 못했습니다.")
+
+    # assets/app.js를 index.html에 인라인(단일 파일로 화면 동작 코드까지 읽을 수 있게)
+    app_js_path = os.path.join(ROOT, "assets", "app.js")
+    with open(app_js_path, encoding="utf-8") as fh:
+        app_js = fh.read()
+    if "</script" in app_js.lower():
+        raise SystemExit("app.js에 </script> 문자열이 있어 그대로 인라인할 수 없습니다.")
+    new_doc, n3 = re.subn(
+        r"<!-- SCRIPT_START -->.*?<!-- SCRIPT_END -->",
+        lambda _m: "<!-- SCRIPT_START -->\n  <script>\n" + app_js + "\n  </script>\n  <!-- SCRIPT_END -->",
+        new_doc,
+        flags=re.S,
+    )
+    if n3 != 1:
+        raise SystemExit("index.html의 SCRIPT_START/SCRIPT_END 마커를 찾지 못했습니다.")
 
     week_label = fmt_week((data.get("meta") or {}).get("week_start"))
     new_doc, n2 = re.subn(

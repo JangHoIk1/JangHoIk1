@@ -57,7 +57,7 @@
   - 브랜드 이름을 누르면 그 브랜드의 **역검색**으로 이동, `GenRank.com에서 전체 순위 보기` 원문 링크
 - **브랜드 역검색 (차별 기능)**: 40개 카테고리 상위 10위 안에 든 **387개 브랜드**를 이름으로 찾아, 어느 카테고리·어느 AI에서 몇 위로 언급됐는지(언급 수 포함) 한눈에 보여 줍니다. 카테고리별 `AI별 몇 위`는 그 카테고리 상위 10개 브랜드 안에서 AI별 최근 4주 언급 수 내림차순 순위(공동 순위 포함)로 계산하며, 화면에 계산 기준을 적습니다.
 - **CSV 내보내기 (차별 기능)**: 홈에서 현재 검색·정렬 결과를 카테고리 CSV로, 상세에서 상위 10개 브랜드×AI별 언급 수 CSV로 저장합니다. UTF-8 BOM을 붙여 Excel에서 한글이 깨지지 않습니다.
-- **정적 스냅샷 내장**: 자바스크립트가 없거나 데이터를 불러오기 전에도 `index.html` 자체에 40개 카테고리 요약(40·10·30, 주요 카테고리, 40개 전체 표, 측정 주·출처·원본 링크)이 들어 있어 내용이 바로 보입니다. 핵심 레이아웃과 모바일(375px) 대응 CSS도 `index.html`의 `<style>`에 직접 들어 있어 외부 스타일 파일을 읽지 못하는 환경에서도 배치가 유지됩니다. 자바스크립트가 데이터를 불러오면 인터랙티브 화면으로 자연스럽게 바뀝니다.
+- **정적 스냅샷 내장**: 자바스크립트가 없거나 데이터를 불러오기 전에도 `index.html` 자체에 40개 카테고리 요약(40·10·30, 주요 카테고리, 40개 전체 표, 측정 주·출처·원본 링크)이 들어 있어 내용이 바로 보입니다. 핵심 레이아웃과 모바일(375px) 대응 CSS도 `index.html`의 `<style>`에 직접 들어 있어 외부 스타일 파일을 읽지 못하는 환경에서도 배치가 유지됩니다. 화면 동작 코드(`assets/app.js`)도 `index.html`의 `<script>`에 그대로 인라인되어 있어 **`index.html` 한 파일만 읽어도** 검색·정렬·상세·브랜드 역검색·CSV 내보내기·빈 결과/오류/느린 응답 처리 코드를 확인할 수 있습니다. 자바스크립트가 데이터를 불러오면 인터랙티브 화면으로 자연스럽게 바뀝니다.
 - **빈 결과·오류·느린 응답 안내**: 검색 결과가 없을 때 검색어와 지우기 버튼, 없는 카테고리 주소, 데이터 로드 실패 시 오류 배너 + `다시 불러오기` + 내장 스냅샷 유지, 3초 이상 응답이 느릴 때 `데이터를 새로 불러오는 중입니다…` 안내(스냅샷은 계속 표시).
 - 화면 곳곳에 측정 주와 `출처: GenRank.com`을 표시합니다. 순위는 **AI 추천 빈도**이며 품질·판매 순위가 아니고, GenRank 점수는 같은 카테고리·같은 주 안에서만 비교할 수 있다는 설명도 함께 적습니다.
 
@@ -166,9 +166,9 @@ curl -H "Authorization: Bearer $GENRANK_API_KEY" "https://www.genrank.com/api/v2
 
 ### 실제 브라우저 자동 점검 결과
 
-Playwright(headless Chromium)로 로컬 하위 경로 서버(`/JangHoIk1/hanmoksori/`)와 배포 URL을 실제 조작해 **69개 항목 전부 통과**했습니다.
+Playwright(headless Chromium)로 로컬 하위 경로 서버(`/JangHoIk1/hanmoksori/`)와 배포 URL을 실제 조작해 **70개 항목 전부 통과**했습니다.
 
-- **JS 없음(raw HTML)**: `index.html`에 `데이터를 불러오는 중` 문구 없음 · 40개 카테고리 행(`<tr>` 41개=머리글+40) · `40/10/30`·`2026-12-20`·`게임`·`Stardew Valley`·`여행지 및 관광`·`GenRank.com` 포함 · API 키 접두사 0건
+- **JS 없음(raw HTML)**: 초기 마크업에 `데이터를 불러오는 중` 문구 없음 · 40개 카테고리 행(`<tr>` 41개=머리글+40) · `40/10/30`·`2026-12-20`·`게임`·`Stardew Valley`·`여행지 및 관광`·`GenRank.com` 포함 · `index.html` 안에 브랜드 역검색·CSV 코드(`renderBrandLookup`·`exportHomeCSV`·`exportDetailCSV`) 포함 · API 키 접두사 0건
 - **데스크톱 1440×900**: 요약 `40/10/30`, 카드 40개, 변동 하이라이트 4개, `여행` 검색 2건, 빈 검색 안내→지우기 복원, `만장일치 순` 정렬, 콘솔 오류 0
 - **상세(여행지 및 관광)**: `3/6`, `GPT-6 Luna 일본 최근 4주 21건 언급 · 한목소리`, `Naver AI Briefing 베트남 24건`, 순위표 10행(`일본 396.72`), 4주 흐름 4주
 - **브랜드 역검색(`일본`)**: 6개 AI 셀 — GPT-6 Luna 1위 21건(이 AI의 1위) / Naver AI Briefing 3위 19건(AI 1위 베트남 24건) / Claude Haiku 5.5 1위 22건 / Gemini 3.5 Flash-Lite 2위 20건 / Google AI Overviews 1위 21건 / Naver AI Tab 3위 15건. 딥링크 `#/b/서울아산병원`, 비공통 브랜드 `베트남`(공통 1위: 일본) 확인
@@ -216,25 +216,25 @@ python3 -m http.server 8000
 
 # 2) 실제 데이터로 갱신 (API 키를 가진 서버에서)
 GENRANK_API_KEY=... python3 tools/sync_genrank.py --limit 40 --out data/latest.json
-python3 tools/build_static.py    # index.html 정적 스냅샷 갱신
+python3 tools/build_static.py    # index.html 정적 스냅샷 + assets/app.js 인라인 갱신
 
 # 3) API 키 없이 화면만 확인하고 싶으면
 python3 tools/make_sample.py   # data/sample.json (예시 데이터, meta.is_sample=true 로 표시)
 ```
 
 - `data/latest.json`이 있으면 그 파일을 읽고, 없으면 `data/sample.json`을 읽습니다. 예시 데이터를 읽을 때는 화면 위에 "예시 데이터" 안내가 뜹니다.
-- `tools/build_static.py`는 `data/latest.json`을 읽어 `index.html`의 `<!-- STATIC_START -->`~`<!-- STATIC_END -->` 사이에 정적 스냅샷을 다시 렌더합니다.
+- `tools/build_static.py`는 `data/latest.json`을 읽어 `index.html`의 `<!-- STATIC_START -->`~`<!-- STATIC_END -->` 사이에 정적 스냅샷을 다시 렌더하고, `assets/app.js` 원본을 `<!-- SCRIPT_START -->`~`<!-- SCRIPT_END -->` 사이에 인라인합니다.
 
 ## 파일 구조
 
 ```
-index.html                     화면 뼈대 + 내장 정적 스냅샷(JS 없이도 보임) + 핵심·모바일 CSS 인라인
-assets/app.js                  화면 렌더링·검색·정렬·상세·브랜드 역검색·CSV (의존성 없는 바닐라 JS)
+index.html                     단일 파일 화면: 내장 정적 스냅샷 + 핵심·모바일 CSS 인라인 + app.js 인라인(JS 없이도 데이터가 보임)
+assets/app.js                  화면 렌더링·검색·정렬·상세·브랜드 역검색·CSV 원본 (의존성 없는 바닐라 JS; build_static가 index.html에 인라인)
 assets/styles.css              반응형 스타일 원본 (모바일 우선, 375px 검증; 핵심 규칙은 index.html에도 인라인)
 data/latest.json               실제 동기화 결과 (GenRank API v2 캐시, 40개 카테고리)
 data/sample.json               개발용 예시 데이터 (실제 값 아님, is_sample=true)
 tools/sync_genrank.py          GenRank API v2 → data/latest.json 동기화 스크립트
-tools/build_static.py          data/latest.json → index.html 정적 스냅샷 빌드
+tools/build_static.py          data/latest.json 스냅샷 렌더 + assets/app.js 인라인 → index.html 빌드
 tools/make_sample.py           예시 데이터 생성
 docs/                          스크린샷(데스크톱·모바일·빈 결과·오류·비JS)과 API 응답 샘플
 docs/api-sample/               places-travel /rankings·/matrix·/history 실제 응답 원본
