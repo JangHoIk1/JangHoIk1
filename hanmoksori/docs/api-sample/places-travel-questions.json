@@ -1,0 +1,95 @@
+{
+ "meta": {
+  "source": "GenRank.com",
+  "api": "v2",
+  "language": "ko",
+  "generated_at": "2026-12-21T21:05:48+09:00",
+  "category_count": 40,
+  "api_calls": 40,
+  "errors": [],
+  "per_category": 10
+ },
+ "category": "places-travel",
+ "questions": [
+  {
+   "slug": "unesco-world-heritage-sites-visit-ko",
+   "text": "가볼 만한 최고의 유네스코 세계유산은?",
+   "intent": null,
+   "rank_score": 100,
+   "search_component": 100,
+   "estimate_component": 100
+  },
+  {
+   "slug": "national-parks-have-stunning-scenery-ko",
+   "text": "경관이 가장 빼어난 국립공원은?",
+   "intent": null,
+   "rank_score": 100,
+   "search_component": 100,
+   "estimate_component": 100
+  },
+  {
+   "slug": "travel-attractions-best-general",
+   "text": "국내 관광 명소 추천해 줘",
+   "intent": "best",
+   "rank_score": 100,
+   "search_component": null,
+   "estimate_component": 100
+  },
+  {
+   "slug": "travel-countries-best-general-4",
+   "text": "물가 싸고 여행하기 좋은 나라 추천해 줘",
+   "intent": "best",
+   "rank_score": 100,
+   "search_component": null,
+   "estimate_component": 100
+  },
+  {
+   "slug": "travel-destinations-world-ko",
+   "text": "세계 최고의 여행지는 어디인가?",
+   "intent": null,
+   "rank_score": 100,
+   "search_component": 100,
+   "estimate_component": 100
+  },
+  {
+   "slug": "islands-visit-ko",
+   "text": "여행하기 가장 좋은 섬은 어디인가?",
+   "intent": null,
+   "rank_score": 100,
+   "search_component": 100,
+   "estimate_component": 100
+  },
+  {
+   "slug": "mountains-hiking-ko",
+   "text": "등산하기 가장 좋은 산은 어디인가?",
+   "intent": null,
+   "rank_score": 87.5,
+   "search_component": 100,
+   "estimate_component": 75
+  },
+  {
+   "slug": "beaches-families-ko",
+   "text": "가족이 가기 좋은 해변은?",
+   "intent": null,
+   "rank_score": 83.34,
+   "search_component": 100,
+   "estimate_component": 66.67
+  },
+  {
+   "slug": "travel-countries-best-general-2",
+   "text": "첫 해외여행으로 가기 좋은 나라 추천해 줘",
+   "intent": "best",
+   "rank_score": 83.33,
+   "search_component": null,
+   "estimate_component": 83.33
+  },
+  {
+   "slug": "attractions-families-ko",
+   "text": "가족이 가기 좋은 명소는?",
+   "intent": null,
+   "rank_score": 80,
+   "search_component": 100,
+   "estimate_component": 60
+  }
+ ]
+}

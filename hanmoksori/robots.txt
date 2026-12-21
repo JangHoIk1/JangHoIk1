@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://janghoik1.github.io/JangHoIk1/hanmoksori/sitemap.xml
