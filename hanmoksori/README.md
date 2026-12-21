@@ -19,7 +19,7 @@ AI에게 외식·선물·여행지 같은 걸 물어보기 전에 **"어느 AI�
 | 브랜드 역검색(387개 브랜드) | <https://janghoik1.github.io/JangHoIk1/hanmoksori/b/> | `b/index.html` |
 | 관심 브랜드 보드 | <https://janghoik1.github.io/JangHoIk1/hanmoksori/w/> | `w/index.html` |
 | 공유 이미지 `og:image` (1200×630) | <https://janghoik1.github.io/JangHoIk1/hanmoksori/og-image.png> | `tools/make_og_image.py` → `og-image.png` |
-| 주간 자동 갱신 워크플로우 | `.github/workflows/hanmoksori-weekly-sync.yml` (저장소 루트) | GitHub Actions |
+| 주간 자동 갱신 워크플로우 | `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml` (저장소 루트 `.github/workflows/`에 올리면 활성화 — §8) | GitHub Actions |
 | 사이트맵 · 로봇 · 404 | `sitemap.xml` · `robots.txt` · `404.html` | `tools/build_static.py` |
 
 모든 카테고리·브랜드·질문 페이지는 고유한 `<title>`, `<meta name="description">`, `og:url`, `og:title`, `og:image`, `twitter:image`, `canonical`을 가지며, 자바스크립트 없이도 본문·표·GenRank.com 링크가 그대로 보입니다.
@@ -92,7 +92,7 @@ python3 tools/make_sample.py       # data/sample.json
 | **디자인과 만듦새** (+4.2) | 요약 숫자 상자 격자 + 반복 카테고리 카드 격자 | KPI 상자(`.summary`/`.stat`)·카드 격자(`.card`/`.cards`) **삭제**. 상단 **한 줄 브리핑 헤더** + 좌측 **빠른 카테고리 인덱스** + **시그니처 데이터 표**(40행: 6칸 합의 막대·합의도/편차·1위 분산·1·2위 격차·질문/브랜드·GenRank) + **AI 6곳 인라인 바**(측정 패널·카테고리 리포트) + 급등락 3단 리포트. 375px 가로 넘침 0 | Playwright "no old KPI stat boxes", "each row has 6-seg inline agreement bar", "no horizontal overflow" ×6 |
 | **안정성** — README 실행·API 경로 (+3) | 루트 README만 개인 소개 | 이 문서 §1 실행 방법·§2 API 경로 + 루트 `README.md` 최상단 요약(같은 내용) | README |
 | **안정성** — 상태 처리 증거 (+2) | 코드 증거 부족 | 빈 검색·빈 브랜드 검색·빈 관심 목록·로드 실패(오류 배너+다시 불러오기)·3초 느린 응답(`#slow-note`)·JS 꺼짐(정적 HTML)·10일 경과 안내(`checkStale`)·404 — **코드 위치·스크린샷·Playwright 통과 결과**를 §4에 정리 | §4 표 · `docs/*.png` · `verify_local.json` |
-| **주간 자동 갱신** (+1.7) | 없음 | `.github/workflows/hanmoksori-weekly-sync.yml`: 매주 월 09:00 KST(`cron "0 0 * * 1"`) + `workflow_dispatch`, Secrets `GENRANK_API_KEY` 참조만, 동기화 → 빌드 → `og-image.png` → 변경 시 커밋·푸시. 페이지에 `checkStale()`(10일 경과 안내) | §8 · 워크플로우 파일 |
+| **주간 자동 갱신** (+1.7) | 없음 | `.github/workflows/hanmoksori-weekly-sync.yml` 작성: 매주 월 09:00 KST(`cron "0 0 * * 1"`) + `workflow_dispatch`, Secrets `GENRANK_API_KEY` 참조만, 동기화 → 빌드 → `og-image.png` → 변경 시 커밋·푸시. 파일은 `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml`에 있고, 저장소 루트 `.github/workflows/`로의 푸시는 연결 토큰의 `workflows` 권한 부재로 거부되어 **저장소 루트 등록만 남은 상태**(§8). 페이지에는 `checkStale()`(10일 경과 안내) 적용 | §8 · 워크플로우 파일 |
 | **데이터의 새 쓰임** (+3.3) | 정렬·표시 위주 | ① **합의도·편차 지수** 계산·정렬(정의 화면 명시) ② **주간 급등락·신규 진입 리포트** ③ **브랜드 역검색 → 브랜드 리포트** ④ **관심 브랜드 보드**(localStorage) ⑤ **CSV·마크다운 보고서 복사**를 "발견 → 검증 → 추적 → 내보내기" 한 흐름으로 연결 | 홈 01~04 섹션 · Playwright "analysis flow 4 steps" |
 
 ---
@@ -209,11 +209,15 @@ curl -H "Authorization: Bearer $GENRANK_API_KEY" "https://www.genrank.com/api/v2
 
 ## 8. 주간 자동 갱신 — GitHub Actions
 
-- **워크플로우 파일**: 저장소 루트 `.github/workflows/hanmoksori-weekly-sync.yml` (이 폴더에도 같은 파일 `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml`). GitHub: <https://github.com/JangHoIk1/JangHoIk1/blob/main/.github/workflows/hanmoksori-weekly-sync.yml>
+- **워크플로우 파일**: `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml` (이 폴더 안에 있음). GitHub: <https://github.com/JangHoIk1/JangHoIk1/blob/main/hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml>
 - **트리거**: `schedule: cron "0 0 * * 1"` — 매주 **월요일 09:00 KST**(00:00 UTC, GenRank 주간 측정이 일요일 `week_start` 기준으로 월요일에 확정됨) + 수동 `workflow_dispatch`.
 - **단계**: `actions/checkout` → `actions/setup-python` 3.12 → `python3 tools/sync_genrank.py --limit 40 --out data/latest.json` + `python3 tools/sync_questions.py --data data/latest.json --out data/questions.json` → `python3 tools/build_static.py` → `tools/make_og_image.py`(og-image 재생성) → 산출물 점검(`grk_` 검색 0건, 필수 페이지 존재) → 변경이 있으면 `한목소리 주간 자동 갱신: {날짜} 측정 주` 커밋·푸시.
 - **Secrets**: 저장소 **Settings → Secrets and variables → Actions → New repository secret**에 이름 `GENRANK_API_KEY`로 저장. 워크플로우는 `env: GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}`로 **Secret만 참조**하며, 키 값은 워크플로우·로그·저장소·화면 어디에도 쓰지 않습니다(로컬 빌드도 환경변수로만 받습니다).
-- **만료 확인(페이지 쪽)**: `assets/app.js`의 `checkStale()`이 `data-generated-iso`가 10일을 넘기면 모든 페이지의 `#stale-note`에 경과 일수와 자동 갱신 안내를 띄웁니다.
+- **저장소 루트 등록 상태(중요)**: GitHub Actions는 저장소 루트의 `.github/workflows/`에 있는 워크플로우만 실행합니다. 이 저장소에 연결된 GitHub App 토큰에는 `workflows` 권한이 없어 루트 워크플로우 파일 푸시가 `refusing to allow a GitHub App to create or update workflow .github/workflows/hanmoksori-weekly-sync.yml without workflows permission`으로 거부되었습니다(2026-12-21). 그래서 워크플로우 파일은 프로젝트 폴더(`hanmoksori/.github/workflows/`)에만 있고 **아직 루트로 활성 등록되지 않았습니다**. 활성화하려면 다음 중 하나가 필요합니다:
+  1. GitHub 웹 화면에서 저장소 루트에 `Add file → Create new file` → 파일 이름 `.github/workflows/hanmoksori-weekly-sync.yml` → `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml` 내용을 그대로 붙여 넣고 커밋, 또는
+  2. `workflows` 권한(또는 `repo`+`workflow` 스코프)이 있는 토큰으로 같은 파일을 저장소 루트 `.github/workflows/`에 push, 또는
+  3. 저장소 Settings → Actions → Workflow permissions를 "Read and write permissions"로 두고 Secret `GENRANK_API_KEY` 추가.
+- **만료 확인(페이지 쪽, 지금 동작)**: `assets/app.js`의 `checkStale()`이 `data-generated-iso`가 10일을 넘기면 모든 페이지의 `#stale-note`에 경과 일수와 자동 갱신 안내를 띄웁니다(Playwright "stale check" 통과).
 
 ---
 
@@ -240,7 +244,7 @@ hanmoksori/
 ├─ tools/build_static.py          data/*.json → 정적 페이지 전체 생성 (이 디렉터리의 모든 html·sitemap·brands.json)
 ├─ tools/make_og_image.py         data/latest.json → og-image.png (1200×630, Playwright)
 ├─ tools/make_sample.py           예시 데이터 생성
-├─ .github/workflows/hanmoksori-weekly-sync.yml   주간 자동 동기화·빌드 워크플로우(저장소 루트와 동일)
+├─ .github/workflows/hanmoksori-weekly-sync.yml   주간 자동 동기화·빌드 워크플로우 (저장소 루트 등록은 §8 참고)
 ├─ docs/                          스크린샷 19장 + docs/api-sample/ (places-travel /rankings·/matrix·/history·/questions)
 ├─ README.md                      이 문서
 └─ LICENSE (MIT)

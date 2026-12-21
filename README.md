@@ -17,7 +17,7 @@ AI에게 외식·선물·여행지를 묻기 전에 **어느 AI에게 물어도 
 | 브랜드 역검색 (387개 브랜드) | <https://janghoik1.github.io/JangHoIk1/hanmoksori/b/> |
 | 관심 브랜드 보드 (localStorage) | <https://janghoik1.github.io/JangHoIk1/hanmoksori/w/> |
 | 공유 이미지 `og:image` (1200×630) | <https://janghoik1.github.io/JangHoIk1/hanmoksori/og-image.png> |
-| 주간 자동 갱신 워크플로우 | [`.github/workflows/hanmoksori-weekly-sync.yml`](.github/workflows/hanmoksori-weekly-sync.yml) |
+| 주간 자동 갱신 워크플로우 | [`hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml`](hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml) (저장소 루트 `.github/workflows/`에 올리면 활성화 — 아래 ‘주간 자동 갱신’ 참고) |
 | 사이트맵 · 로봇 · 404 | [`hanmoksori/sitemap.xml`](hanmoksori/sitemap.xml) · [`hanmoksori/robots.txt`](hanmoksori/robots.txt) · [`hanmoksori/404.html`](hanmoksori/404.html) |
 
 모든 페이지에 고유 `<title>`, `<meta name="description">`, `og:url`, `og:title`, `og:image`, `twitter:image`, `canonical`이 들어 있고, 자바스크립트 없이도 본문·표·GenRank.com 링크가 그대로 보입니다.
@@ -74,7 +74,7 @@ python3 tools/build_static.py
 - **검색 노출**: `og-image.png`(1200×630)·`twitter:image`·`og:url`·`canonical`, 실제 개별 주소 827개(`/c/` 40 · `/b/` 387 · `/q/` 400 + `/b/`·`/w/`·홈), `sitemap.xml`(830 URL)·`robots.txt`·`404.html`.
 - **디자인**: KPI 숫자 상자 격자(`.summary`/`.stat`)와 반복 카드 격자(`.card`/`.cards`) 삭제 → 상단 한 줄 브리핑 헤더 + 좌측 빠른 카테고리 인덱스 + 40행 시그니처 데이터 표(6칸 합의 막대·합의도/편차·1위 분산·1·2위 격차·GenRank) + AI 6곳 인라인 바 + 급등락 3단 리포트.
 - **데이터의 새 쓰임**: 합의도·편차 지수 계산·정렬, 주간 급등락·신규 진입 리포트, 브랜드 역검색·브랜드 리포트, 관심 브랜드 보드, CSV·마크다운 보고서 복사 — “발견 → 검증 → 추적 → 내보내기” 흐름.
-- **주간 자동 갱신**: `.github/workflows/hanmoksori-weekly-sync.yml` — 매주 월 09:00 KST(`cron "0 0 * * 1"`) + `workflow_dispatch`, `${{ secrets.GENRANK_API_KEY }}` 참조만, 동기화 → 정적 빌드 → `og-image.png` → 변경 시 커밋·푸시.
+- **주간 자동 갱신**: [`hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml`](hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml) — 매주 월 09:00 KST(`cron "0 0 * * 1"`) + `workflow_dispatch`, `${{ secrets.GENRANK_API_KEY }}` 참조만, 동기화 → 정적 빌드 → `og-image.png` → 변경 시 커밋·푸시. ⚠️ GitHub Actions는 저장소 루트 `.github/workflows/`의 워크플로우만 실행합니다. 이 저장소의 GitHub App 토큰에는 `workflows` 권한이 없어 루트 푸시가 `refusing to allow a GitHub App to create or update workflow … without workflows permission`으로 거부되었습니다(2026-12-21). 파일은 프로젝트 폴더 안에만 있으며, **GitHub 웹 화면에서 루트 `.github/workflows/hanmoksori-weekly-sync.yml`로 같은 내용을 올리는 한 단계가 남아 있습니다**(상세는 [`hanmoksori/README.md` §8](hanmoksori/README.md)). 페이지 수준 만료 확인 `checkStale()`(10일 경과 시 안내)은 이미 적용되어 동작합니다.
 
 **스크린샷(`hanmoksori/docs/`)**: [home-desktop.png](hanmoksori/docs/home-desktop.png) · [home-full.png](hanmoksori/docs/home-full.png) · [category-places-travel.png](hanmoksori/docs/category-places-travel.png) · [category-api-compare.png](hanmoksori/docs/category-api-compare.png) · [brand-japan.png](hanmoksori/docs/brand-japan.png) · [brands-index.png](hanmoksori/docs/brands-index.png) · [watchlist.png](hanmoksori/docs/watchlist.png) · [watch-empty.png](hanmoksori/docs/watch-empty.png) · [question-islands.png](hanmoksori/docs/question-islands.png) · [empty-search.png](hanmoksori/docs/empty-search.png) · [error-state.png](hanmoksori/docs/error-state.png) · [slow-response.png](hanmoksori/docs/slow-response.png) · [static-nojs.png](hanmoksori/docs/static-nojs.png) · 모바일 375px 5장(`mobile-home/category/brand/brands/watch-375.png`) · API 응답 원본 [`hanmoksori/docs/api-sample/`](hanmoksori/docs/api-sample/)
 
