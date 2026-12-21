@@ -623,13 +623,26 @@
     if (!staticSnapshotEl && !document.getElementById('static-snapshot')) {
       appEl.innerHTML = '<div id="loading" class="state">데이터를 불러오는 중…</div>';
     }
+    var slowTimer = setTimeout(function () {
+      if (state.data || document.getElementById('slow-note')) return;
+      var note = document.createElement('p');
+      note.id = 'slow-note';
+      note.className = 'loading-note';
+      note.setAttribute('role', 'status');
+      note.textContent = '데이터를 새로 불러오는 중입니다. 응답이 느리면 잠시만 기다려 주세요. 아래는 마지막 동기화 스냅샷입니다.';
+      appEl.insertBefore(note, appEl.firstChild);
+    }, 3000);
     loadData().then(function (data) {
+      clearTimeout(slowTimer);
       state.data = data;
       brandIndex = buildBrandIndex();
       var meta = data.meta || {};
       if (footWeek) footWeek.textContent = meta.week_start ? fmtWeek(meta.week_start) : '—';
       render();
     }).catch(function () {
+      clearTimeout(slowTimer);
+      var slow = document.getElementById('slow-note');
+      if (slow && slow.parentNode) slow.parentNode.removeChild(slow);
       var when = staticGenerated ? ' (' + staticGenerated + ' 기준)' : '';
       appEl.innerHTML = '<div class="state error-state" role="alert">데이터를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.<br>' +
         '아래 정적 스냅샷' + esc(when) + '은 화면에 내장된 마지막 동기화 값입니다.<br>' +

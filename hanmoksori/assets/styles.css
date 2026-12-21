@@ -46,6 +46,7 @@ a { color: var(--green); }
 .state button { margin-top: 12px; }
 .state.noscript-note { padding: 12px 14px; margin: 14px 0 0; text-align: left; background: var(--amber-soft); border: 1px solid #efd6b3; border-radius: 10px; color: var(--amber); font-size: 13px; font-weight: 600; }
 .error-state { background: var(--red-soft); border: 1px solid #e4b7ac; border-radius: var(--radius); color: var(--red); padding: 18px 16px; margin: 16px 0; font-size: 14px; font-weight: 600; }
+.loading-note { margin: 10px 0 0; padding: 9px 12px; border-radius: 10px; background: var(--amber-soft); border: 1px solid #efd6b3; color: var(--amber); font-size: 12px; font-weight: 600; text-align: left; }
 .error-state .retry { margin-top: 10px; }
 .retry { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--red); background: #fff; color: var(--red); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .retry:focus-visible { outline: 3px solid #f0c95c; outline-offset: 2px; }

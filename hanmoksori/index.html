@@ -10,6 +10,57 @@
   <meta property="og:description" content="AI에게 물어보기 전에, 어느 AI에게 물어도 같은 답이 나오는지 먼저 확인하세요. 브랜드 역검색으로 40개 카테고리에서 AI 6곳이 각각 몇 위로 언급했는지도 봅니다. 출처: GenRank.com">
   <meta property="og:type" content="website">
   <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    /* 핵심 레이아웃·모바일(375px) 규칙을 index.html에도 직접 둡니다(외부 스타일 파일을 읽지 못하는 환경 대비). 전체 스타일은 assets/styles.css. */
+    :root{--bg:#f5f1e8;--card:#fff;--ink:#1c2a22;--muted:#5e6b62;--line:#ddd5c4;--green:#1f6b45;--green-soft:#e3f0e7;--amber:#b25e09;--amber-soft:#fbeedc;--red:#a53a2a;--red-soft:#f8e3de;--radius:14px}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+    a{color:var(--green)}
+    .wrap{width:min(880px,100% - 32px);margin:0 auto}
+    .top{background:#1f3d2b;color:#f3efe2;padding:16px 0 14px}
+    .top-row{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+    .brand{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
+    .brand-mark{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#f0c95c;color:#1f3d2b;font-weight:800;font-size:20px}
+    .brand-name{font-size:24px;font-weight:800}
+    .top-nav{display:flex;gap:6px;flex-wrap:wrap}
+    .top-nav a{color:#f3efe2;text-decoration:none;font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid rgba(243,239,226,.35)}
+    .top-nav a[aria-current="page"]{background:#f0c95c;border-color:#f0c95c;color:#1f3d2b}
+    .tagline{margin:0;font-size:14px;color:#cfdccf}
+    .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 6px}
+    .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+    .stat b{display:block;font-size:24px;font-weight:800;color:var(--green)}
+    .stat span{font-size:12px;color:var(--muted)}
+    .stat.warn b{color:var(--amber)}
+    .intro{font-size:14px;color:var(--muted);margin:10px 0 14px}
+    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+    .card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+    .badge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}
+    .b-6{background:var(--green-soft);color:var(--green)} .b-5{background:#eaf2e0;color:#3c6b1f} .b-4{background:var(--amber-soft);color:var(--amber)} .b-low{background:var(--red-soft);color:var(--red)}
+    .delta{font-size:12px;font-weight:800;padding:1px 6px;border-radius:6px;white-space:nowrap}
+    .delta.up{color:var(--green);background:var(--green-soft)} .delta.down{color:var(--red);background:var(--red-soft)} .delta.same{color:var(--muted);background:#f0ede4} .delta.new{color:var(--amber);background:var(--amber-soft)}
+    .snapshot-table-wrap,.table-wrap,.history-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:9px 12px;text-align:left;border-bottom:1px solid #eee9dc}
+    .snapshot-table{min-width:620px;font-size:13px}
+    .empty{text-align:center;color:var(--muted);padding:26px 14px;background:var(--card);border:1px dashed var(--line);border-radius:var(--radius)}
+    .error-state{background:var(--red-soft);border:1px solid #e4b7ac;border-radius:var(--radius);color:var(--red);padding:18px 16px;margin:16px 0;font-size:14px;font-weight:600}
+    .loading-note{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:var(--amber-soft);border:1px solid #efd6b3;color:var(--amber);font-size:12px;font-weight:600}
+    .noscript-note{padding:12px 14px;margin:14px 0 0;text-align:left;background:var(--amber-soft);border:1px solid #efd6b3;border-radius:10px;color:var(--amber);font-size:13px}
+    .ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+    .hl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+    .movers-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+    @media (max-width:520px){
+      .summary{grid-template-columns:repeat(3,1fr);gap:6px}
+      .stat{padding:10px 8px} .stat b{font-size:20px} .stat span{font-size:11px}
+      .cards{grid-template-columns:1fr}
+      .ai-grid{grid-template-columns:repeat(2,1fr)}
+      .movers-list{grid-template-columns:1fr}
+      .hl-grid{grid-template-columns:1fr}
+      .detail h2,.lookup h2{font-size:22px}
+      th,td{padding:8px 8px}
+      .top-nav a{padding:5px 9px;font-size:12px} .brand-name{font-size:22px}
+    }
+  </style>
 </head>
 <body>
   <header class="top">
@@ -30,7 +81,7 @@
 
   <main id="app" class="wrap" aria-live="polite">
     <noscript>
-      <p class="state noscript-note">자바스크립트가 꺼져 있어 아래 정적 스냅샷을 표시합니다. 검색·정렬·상세 보기·브랜드 역검색·CSV 내보내기는 자바스크립트를 켜면 동작합니다.</p>
+      <p class="state noscript-note">자바스크립트가 꺼져 있어 아래 정적 스냅샷을 표시합니다. 자바스크립트를 켜면 검색·정렬·카테고리 상세·브랜드 역검색(40개 카테고리 상위 10위 387개 브랜드의 AI별 순위)·CSV 내보내기가 동작하고, 빈 검색 결과 안내, 데이터 로드 실패 시 오류 배너와 다시 불러오기(내장 스냅샷 유지), 3초 이상 느린 응답 안내, 375px 모바일 레이아웃이 적용됩니다. 화면별 스크린샷은 docs/ 폴더에 있습니다.</p>
     </noscript>
     <!-- STATIC_START -->
     <div id="static-snapshot" class="snapshot" data-week="2026-12-20" data-generated="2026-12-21 09:36 KST">
