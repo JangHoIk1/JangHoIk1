@@ -13,7 +13,7 @@ import html
 import json
 import os
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KST = timezone(timedelta(hours=9))
@@ -66,28 +66,42 @@ def write_indexes(week: str, latest: dict, _surfaces) -> None:
         f'<li><a href="{esc(c["key"])}/">{esc(c["name"])}</a> <span class="n">1위 {esc(c["ranking"][0]["name"])} · 점수 {c["ranking"][0]["score"]:.1f} · 질문 {esc(c.get("questions"))}개</span></li>'
         for c in cats
     )
-    shell = ('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-             '<title>카테고리 40개 이번 주 순위 | AI 라디오</title>'
-             f'<meta name="description" content="GenRank.com API v2 한국어 인덱스 {esc(week)} 측정 주, 40개 카테고리의 이번 주 1위와 점수. 측정 주 {esc(week)} · 출처: GenRank.com.">'
-             '<style>body{background:#f5f1e8;color:#191713;font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.6;max-width:900px;margin:0 auto;padding:20px 18px 60px}'
-             'a{color:#1f4e79}h1{font-family:"Noto Serif KR",Georgia,serif;font-size:28px;border-bottom:2px solid #191713;padding-bottom:8px}'
-             'ul{list-style:none;padding:0}li{padding:9px 0;border-bottom:1px solid #d8d0bf;font-weight:700}.n{font-weight:400;font-size:13px;color:#6b6457}</style></head><body>'
-             f'<p><a href="../">← AI 라디오 홈</a> · 측정 주 {esc(week)} · 출처: GenRank.com</p>'
-             f'<h1>카테고리 40개 — 이번 주 순위</h1><p class="n">GenRank.com API v2 /categories의 한국어 인덱스 중 출품작이 수집한 40개 카테고리. 이름을 누르면 카테고리 리포트로 갑니다.</p>'
-             f'<ul>{li}</ul><p class="n"><a href="../b/">브랜드 387개</a> · <a href="../q/">질문 400개</a></p></body></html>')
+
+    def shell(title: str, desc: str, path: str, h1: str, intro: str, items: str, foot: str) -> str:
+        return ('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+                f'<title>{esc(title)}</title>'
+                f'<meta name="description" content="{esc(desc)}">'
+                f'<link rel="canonical" href="{SITE}{path}">'
+                '<meta property="og:type" content="website"><meta property="og:site_name" content="AI 라디오">'
+                f'<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}">'
+                f'<meta property="og:url" content="{SITE}{path}"><meta property="og:image" content="{SITE}og-image.png">'
+                f'<meta property="og:image:alt" content="{esc(title)}">'
+                '<meta name="twitter:card" content="summary_large_image">'
+                f'<meta name="twitter:title" content="{esc(title)}"><meta name="twitter:description" content="{esc(desc)}">'
+                f'<meta name="twitter:image" content="{SITE}og-image.png"><meta name="twitter:image:alt" content="{esc(title)}">'
+                '<style>body{background:#f5f1e8;color:#191713;font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.6;max-width:900px;margin:0 auto;padding:20px 18px 60px}'
+                'a{color:#1f4e79}h1{font-family:"Noto Serif KR",Georgia,serif;font-size:28px;border-bottom:2px solid #191713;padding-bottom:8px}'
+                'ul{list-style:none;padding:0}li{padding:9px 0;border-bottom:1px solid #d8d0bf;font-weight:700}.n{font-weight:400;font-size:13px;color:#6b6457}</style></head><body>'
+                f'<p><a href="../">← AI 라디오 홈</a> · 측정 주 {esc(week)} · 출처: GenRank.com</p>'
+                f'<h1>{esc(h1)}</h1><p class="n">{esc(intro)}</p>'
+                f'<ul>{items}</ul><p class="n">{foot}</p></body></html>')
+
+    desc_c = f'GenRank.com API v2 한국어 인덱스 {week} 측정 주, 40개 카테고리의 이번 주 1위와 점수. 측정 주 {week} · 출처: GenRank.com.'
+    shell_c = shell('카테고리 40개 이번 주 순위 | AI 라디오', desc_c, 'c/', '카테고리 40개 — 이번 주 순위',
+                    'GenRank.com API v2 /categories의 한국어 인덱스 중 출품작이 수집한 40개 카테고리. 이름을 누르면 카테고리 리포트로 갑니다.',
+                    li, '<a href="../b/">브랜드 387개</a> · <a href="../q/">질문 400개</a>')
     os.makedirs(os.path.join(ROOT, "c"), exist_ok=True)
-    open(os.path.join(ROOT, "c", "index.html"), "w", encoding="utf-8").write(shell)
+    open(os.path.join(ROOT, "c", "index.html"), "w", encoding="utf-8").write(shell_c)
     qd = json.load(open(os.path.join(ROOT, "data", "questions.json"), encoding="utf-8"))
     qcat = {c["key"]: c["name"] for c in cats}
     rows = []
     for key in sorted(qd.get("categories", {})):
         for q in (qd["categories"][key].get("questions") or []):
             rows.append(f'<li><a href="{esc(q["slug"])}/">{esc(q["text"])}</a> <span class="n">{esc(qcat.get(key, key))}</span></li>')
-    shell_q = shell.replace("카테고리 40개 — 이번 주 순위", "질문 400개 — AI가 실제로 받은 질문").replace(
-        "<title>카테고리 40개 이번 주 순위 | AI 라디오</title>", "<title>질문 400개 | AI 라디오</title>").replace(
-        "<h1>카테고리 40개 — 이번 주 순위</h1>", "<h1>질문 400개 — AI가 실제로 받은 질문</h1>").replace(
-        "이름을 누르면 카테고리 리포트로 갑니다.", "질문을 누르면 질문 페이지로 갑니다.").replace(f"<ul>{li}</ul>", f"<ul>{''.join(rows)}</ul>")
-    shell_q = shell_q.replace('<a href="../b/">브랜드 387개</a> · <a href="../q/">질문 400개</a>', '<a href="../c/">카테고리 40개</a> · <a href="../b/">브랜드 387개</a>')
+    desc_q = f'GenRank.com API v2 한국어 인덱스 {week} 측정 주, 400개 질문의 이번 주 답변과 AI 6곳 공통 1위. 측정 주 {week} · 출처: GenRank.com.'
+    shell_q = shell('질문 400개 | AI 라디오', desc_q, 'q/', '질문 400개 — AI가 실제로 받은 질문',
+                    'GenRank.com API v2 /questions의 질문 400개. 질문을 누르면 질문 페이지로 갑니다.',
+                    ''.join(rows), '<a href="../c/">카테고리 40개</a> · <a href="../b/">브랜드 387개</a>')
     os.makedirs(os.path.join(ROOT, "q"), exist_ok=True)
     open(os.path.join(ROOT, "q", "index.html"), "w", encoding="utf-8").write(shell_q)
 
@@ -197,6 +211,7 @@ def main() -> int:
             f'<div class="a-head"><span class="a-rank">1위'.replace("1위", f'{a["rank"]}위') + '</span>'
             f'<input type="checkbox" class="a-check" id="a{i}" checked aria-label="재생 목록에 포함">'
             f'<label class="a-name" for="a{i}">{esc(a["name"])}</label> {delta}'
+            f'<button type="button" class="love-btn" data-slug="{esc(a["slug"])}" data-name="{esc(a["name"])}" aria-pressed="false" aria-label="{esc(a["name"])} 관심 아티스트 담기">♡</button>'
             f'<a class="a-src" href="{GR}/e/{esc(a["slug"])}">GenRank 프로필 ↗</a></div>'
             f'<p class="a-num">이번 주 6곳 언급 <b>{a["total"]}</b>회 · 점수 {a["score"]:.2f} · AI별 '
             + " / ".join(f'{esc(surfaces[s])} {a["mentions"][s]}' for s in range(n_surf)) + '</p>'
@@ -246,13 +261,38 @@ def main() -> int:
         t = latest_rel.get(name) or {}
         return f'{t.get("releaseDate", "")[:10]} · {t.get("trackName", "")}'
 
+    # iTunes 최신 발매일 × GenRank 순위 교차 통계 (모든 수치를 데이터에서 자동 계산)
+    week_date = date.fromisoformat(week)
+    rel_date = {a["name"]: date.fromisoformat(latest_rel[a["name"]]["releaseDate"][:10]) for a in artists if a["name"] in latest_rel}
+    new_2026 = [a for a in artists if a["name"] in latest_rel and latest_rel[a["name"]]["releaseDate"][:4] == "2026"]
+    avg_new = sum(a["rank"] for a in new_2026) / len(new_2026)
+    avg_old = sum(a["rank"] for a in no_2026) / len(no_2026)
+    avg_gap = avg_old - avg_new
+    year_groups: dict[str, list[dict]] = {}
+    for a in artists:
+        if a["name"] in latest_rel:
+            year_groups.setdefault(latest_rel[a["name"]]["releaseDate"][:4], []).append(a)
+    year_order = sorted(year_groups, key=lambda y: y, reverse=True)
+    year_avg = {y: sum(a["rank"] for a in year_groups[y]) / len(year_groups[y]) for y in year_order}
+    year_avg_text = " → ".join(f'{y}년 {year_avg[y]:.1f}위' for y in year_order)
+    oldest = min((a for a in artists if a["name"] in latest_rel), key=lambda a: latest_rel[a["name"]]["releaseDate"])
+    newest_date = latest_rel[newest["name"]]["releaseDate"][:10]
+    oldest_date = latest_rel[oldest["name"]]["releaseDate"][:10]
+    newest_days = (week_date - rel_date[newest["name"]]).days
+    oldest_days = (week_date - rel_date[oldest["name"]]).days
+
     no_2026_text = " · ".join(f'{a["name"]}({_rel(a["name"])})' for a in no_2026)
+    new_2026_text = " · ".join(f'{a["name"]}({_rel(a["name"])})' for a in new_2026)
+    old_names_text = " · ".join(f'{a["name"]} {a["rank"]}위' for a in no_2026)
     findings = [
-        ("01", f'AI가 가장 많이 부른 10팀 중 {len(no_2026)}팀은 2026년 신곡이 없습니다',
-         f'GenRank.com 이번 주 순위와 Apple iTunes의 가수별 최신 발매일을 맞춰 보니, 상위 10팀 중 2026년에 새 노래를 낸 팀은 {10 - len(no_2026)}팀이고 '
-         f'{len(no_2026)}팀은 2026년 신곡 없이도 10위 안에 들었습니다: {no_2026_text}. '
-         f'가장 최근 발매는 {newest["name"]}({_rel(newest["name"])})입니다. 아래 ‘iTunes 최신 발매일’ 표에서 곡 링크를 확인할 수 있습니다.',
-         (latest_rel.get(no_2026[0]["name"]) or {}).get("trackViewUrl") or f'{GR}/e/{esc(no_2026[0]["slug"])}'),
+        ("01", f'2026년 신곡 {len(new_2026)}팀 평균 {avg_new:.1f}위 vs 신곡 없는 {len(no_2026)}팀 평균 {avg_old:.1f}위 — 오래된 곡에도 AI는 계속 추천합니다',
+         f'GenRank.com 이번 주 ‘음악 아티스트’ 순위와 Apple iTunes의 가수별 최신 발매일을 교차 집계했습니다. '
+         f'2026년 신곡을 낸 {len(new_2026)}팀({new_2026_text})의 평균 순위는 {avg_new:.1f}위, '
+         f'2026년 신곡이 없는 {len(no_2026)}팀({no_2026_text})의 평균 순위는 {avg_old:.1f}위로 {avg_gap:.1f}계단 차이입니다. '
+         f'최신 발매 연도별 평균 순위는 {year_avg_text} — 발매가 오래될수록 순위도 낮아집니다. '
+         f'가장 최근 발매는 {newest["name"]}({newest_date}, {newest_days:,}일 전), 가장 오래된 발매는 {oldest["name"]}({oldest_date}, {oldest_days:,}일 전)인데도 이번 주 {oldest["rank"]}위(지난주 {oldest["prev"]}위)입니다 — '
+         f'오래된 곡·발매 공백에도 AI는 계속 추천합니다. 근거: 아래 ‘최신 발매 연도별 분포’ 표(팀별 iTunes 링크).',
+         (latest_rel.get(oldest["name"]) or {}).get("trackViewUrl") or f'{GR}/e/{esc(oldest["slug"])}'),
         ("02", "4주 내내 1위, 6곳 모두 이번 주 최다 언급",
          f'{top["name"]}은(는) 최근 4주 1위를 한 번도 내주지 않았고, 이번 주 6곳의 언급 수는 '
          + "·".join(str(top["mentions"][s]) for s in range(n_surf))
@@ -286,47 +326,71 @@ def main() -> int:
                      f'<td>{esc(t.get("trackName") or "—")}</td><td class="num">{esc((t.get("releaseDate") or "")[:10])}</td>'
                      f'<td>{mark}</td><td><a href="{esc(t.get("trackViewUrl") or "#")}">iTunes ↗</a></td></tr>')
 
+    # 최신 발매 연도별 분포 표 (연도별 팀 수·평균 순위·팀별 iTunes 링크)
+    year_rows = ""
+    for y in year_order:
+        xs = year_groups[y]
+        team_links = " · ".join(
+            f'<a href="{GR}/e/{esc(a["slug"])}">{esc(a["name"])}</a> {a["rank"]}위 '
+            f'<a class="mini" href="{esc(latest_rel[a["name"]].get("trackViewUrl") or "#")}">iTunes ↗</a>'
+            for a in xs
+        )
+        ds = sorted(latest_rel[a["name"]]["releaseDate"][:10] for a in xs)
+        span = ds[0] if ds[0] == ds[-1] else f'{ds[0]} ~ {ds[-1]}'
+        year_rows += (f'<tr><td class="num"><b>{y}</b></td><td class="num">{len(xs)}</td><td class="left">{team_links}</td>'
+                      f'<td class="num">{year_avg[y]:.1f}위</td><td class="num">{esc(span)}</td></tr>')
+
     js_data = json.dumps({
         "surfaces": surfaces,
         "artists": [{"rank": a["rank"], "name": a["name"], "slug": a["slug"], "mentions": a["mentions"],
                      "tracks": [{"title": t["trackName"], "artist": t["artistName"], "preview": t["previewUrl"]} for t in a["tracks"]]}
                     for a in artists],
         "week": week,
+        "riser": movers[0]["name"] if movers else "",
     }, ensure_ascii=False)
 
     css = """
 :root{--paper:#f5f1e8;--ink:#191713;--sub:#6b6457;--line:#d8d0bf;--red:#b3261e;--blue:#1f4e79;--soft:#ece5d6}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;font-size:16px;line-height:1.55;word-break:keep-all}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;font-size:16px;line-height:1.66;word-break:keep-all}
 a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
-.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;max-width:960px;margin:0 auto;padding:16px 18px 12px;border-bottom:2px solid var(--ink)}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;max-width:960px;margin:0 auto;padding:18px 18px 14px;border-bottom:2px solid var(--ink)}
 .brand{font-family:"Noto Serif KR",Georgia,serif;font-weight:900;font-size:22px;color:var(--ink);letter-spacing:-.02em}
 .brand i{font-style:normal;color:var(--red)}
 .week{font-size:13px;color:var(--sub)}
-.top nav{margin-left:auto;display:flex;gap:14px;font-size:13px}
-main{max-width:960px;margin:0 auto;padding:0 18px 60px}
-.kicker{margin:22px 0 4px;font-size:13px;letter-spacing:.02em;color:var(--red);font-weight:700}
-h1{font-family:"Noto Serif KR",Georgia,serif;font-size:clamp(28px,5.4vw,46px);line-height:1.18;letter-spacing:-.02em;margin:0 0 12px}
-.lede{font-size:16px;max-width:46em;margin:0 0 16px}
-.control{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}
+.top nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.top nav b{font-variant-numeric:tabular-nums}
+main{max-width:960px;margin:0 auto;padding:0 18px 64px}
+.kicker{margin:28px 0 6px;font-size:13px;letter-spacing:.02em;color:var(--red);font-weight:700}
+h1{font-family:"Noto Serif KR",Georgia,serif;font-size:clamp(28px,5.4vw,46px);line-height:1.2;letter-spacing:-.02em;margin:0 0 10px}
+.lede{font-size:clamp(18px,2.4vw,21px);line-height:1.5;max-width:34em;margin:0 0 20px}
+.lede-sub{font-size:14.5px;line-height:1.7;color:var(--sub);max-width:48em;margin:12px 0 0}
+.keyline{margin:12px 0 4px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:15px;line-height:1.7}
+.control{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 8px}
 button,.btn{font:inherit;cursor:pointer}
-.btn{border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);padding:11px 16px;border-radius:3px;font-weight:700;font-size:15px;min-height:44px}
+.btn{border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:3px;font-weight:700;font-size:15px;min-height:46px}
 .btn.ghost{background:transparent;color:var(--ink)}
-.btn:focus-visible,.chip:focus-visible,a:focus-visible,.tr-play:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.pickbar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
-.chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:8px 12px;border-radius:99px;font-size:14px;min-height:40px}
+.btn.playbig{font-size:20px;padding:15px 28px;min-height:58px;border-radius:4px;letter-spacing:-.01em}
+.btn:focus-visible,.chip:focus-visible,a:focus-visible,.tr-play:focus-visible,.love-btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.pickbar{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+.chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:8px 12px;border-radius:99px;font-size:14px;min-height:44px}
 .chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper);font-weight:700}
 .picknote{font-size:13px;color:var(--sub);margin:4px 0 0}
-.now{position:sticky;top:0;z-index:5;background:var(--paper);border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:10px 0;margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.weekly-note{font-size:13.5px;line-height:1.65;color:var(--sub);margin:8px 0 0}
+.now{position:sticky;top:0;z-index:5;background:var(--paper);border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:10px 0;margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .now .dot{width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block;margin-right:6px}
 .now-title{font-weight:700;font-size:14px;min-width:0;flex:1 1 220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .now-time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--sub);min-width:84px;text-align:right}
 .now button{background:transparent;border:1.5px solid var(--ink);border-radius:3px;min-height:40px;padding:6px 12px;font-weight:700;font-size:13px}
+.afterbar{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-top:8px;border-top:1px solid var(--line)}
+.afterbar[hidden]{display:none}
+.afterbar a{font-weight:700;font-size:13px;border:1.5px solid var(--ink);border-radius:3px;min-height:40px;padding:6px 12px;display:inline-flex;align-items:center;color:var(--ink)}
+.now .afterbar button[aria-pressed="true"]{border-color:var(--red);color:var(--red)}
 #bar{display:block;width:100%;height:3px;background:var(--line)}
 #bar i{display:block;height:100%;width:0;background:var(--red)}
-#tracks{list-style:none;margin:6px 0 0;padding:0}
-.artist{padding:16px 0 14px;border-bottom:1px solid var(--line)}
+#tracks{list-style:none;margin:8px 0 0;padding:0}
+.artist{padding:20px 0 16px;border-bottom:1px solid var(--line)}
 .artist.is-hidden{display:none}
 .artist.is-current{background:var(--soft);margin:0 -10px;padding-left:10px;padding-right:10px}
 .a-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
@@ -335,32 +399,35 @@ button,.btn{font:inherit;cursor:pointer}
 .a-check{accent-color:var(--ink);width:18px;height:18px}
 .up{color:var(--red);font-size:13px;font-weight:700}.down{color:var(--blue);font-size:13px;font-weight:700}.same{color:var(--sub);font-size:13px}
 .a-src{margin-left:auto;font-size:13px}
-.a-num{font-size:12.5px;color:var(--sub);margin:4px 0 8px}
+.love-btn{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:3px;min-height:40px;min-width:40px;padding:4px 10px;font-size:15px;line-height:1}
+.love-btn[aria-pressed="true"]{border-color:var(--red);color:var(--red)}
+.a-num{font-size:12.5px;line-height:1.6;color:var(--sub);margin:4px 0 8px}
 .a-num b{color:var(--ink)}
 .tracks{list-style:none;margin:0;padding:0}
-.tr{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:baseline;padding:4px 0}
+.tr{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:baseline;padding:6px 0}
 .tr-play{grid-row:span 2;border:1.5px solid var(--ink);border-radius:3px;padding:6px 10px;font-size:13px;font-weight:700;color:var(--ink);min-height:40px;display:inline-flex;align-items:center;background:transparent}
 .tr-play.is-playing{background:var(--red);border-color:var(--red);color:#fff}
 .tr-title{font-weight:700;font-size:15px}
 .tr-meta{font-size:12.5px;color:var(--sub)}
-section{margin-top:34px}
-h2{font-family:"Noto Serif KR",Georgia,serif;font-size:22px;letter-spacing:-.01em;margin:0 0 4px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
-.sub{font-size:13.5px;color:var(--sub);margin:6px 0 12px}
-.find{display:grid;grid-template-columns:44px 1fr;gap:0 12px;padding:14px 0;border-bottom:1px solid var(--line);list-style:none}
+section{margin-top:48px}
+h2{font-family:"Noto Serif KR",Georgia,serif;font-size:22px;letter-spacing:-.01em;margin:0 0 6px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.sub{font-size:14px;line-height:1.65;color:var(--sub);margin:8px 0 14px;max-width:54em}
+.find{display:grid;grid-template-columns:44px 1fr;gap:0 14px;padding:18px 0;border-bottom:1px solid var(--line);list-style:none}
 .f-no{font-family:Georgia,serif;font-size:22px;color:var(--red);font-weight:900}
-.find h3{font-size:17px;margin:0 0 4px}
-.find p{margin:0 0 6px;font-size:14.5px}
+.find h3{font-size:17px;line-height:1.45;margin:0 0 6px}
+.find p{margin:0 0 6px;font-size:14.5px;line-height:1.7}
 .f-src{font-size:13px}
 ul.findings{list-style:none;margin:8px 0 0;padding:0}
 .tblwrap{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:10px}
-th,td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;white-space:nowrap}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;white-space:nowrap}
 thead th{border-bottom:2px solid var(--ink);font-size:12.5px;color:var(--sub)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 th{text-align:right}
 th:first-child{text-align:left}
+th.left,td.left{text-align:left}
 .mini{font-size:11px}
-.foot{margin-top:40px;padding-top:14px;border-top:2px solid var(--ink);font-size:13px;color:var(--sub)}
+.foot{margin-top:48px;padding-top:16px;border-top:2px solid var(--ink);font-size:13px;line-height:1.7;color:var(--sub)}
 .foot nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}
 @media (max-width:520px){
  h1{font-size:30px}
@@ -368,17 +435,22 @@ th:first-child{text-align:left}
  .artist.is-current{margin:0 -6px;padding-left:6px;padding-right:6px}
  .tr{grid-template-columns:auto 1fr}
  .a-src{margin-left:0;width:100%}
- th,td{padding:7px 6px}
+ .btn.playbig{width:100%}
+ .control .btn{flex:1 1 auto}
+ th,td{padding:8px 6px}
 }
-.finder{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}
-.finder input{flex:1 1 240px;max-width:420px;min-height:44px;padding:9px 12px;border:1.5px solid var(--ink);border-radius:3px;background:#fffdf7;color:var(--ink);font:inherit;font-size:15px}
+.finder{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 0}
+.finder input{flex:1 1 240px;max-width:420px;min-height:44px;padding:10px 12px;border:1.5px solid var(--ink);border-radius:3px;background:#fffdf7;color:var(--ink);font:inherit;font-size:15px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .notice{background:#fff3cd;border:1px solid #b58a00;padding:10px 12px;margin:10px 0;font-size:14px}
 .notice.error{background:#fbe4e2;border-color:var(--red)}
 .linkbtn{background:none;border:none;padding:0;color:var(--blue);text-decoration:underline;font:inherit;cursor:pointer}
-.livecheck{margin-top:34px}
+.livecheck{margin-top:48px}
 .livecheck code{background:var(--soft);padding:1px 4px}
-@media print{.now,.control,.pickbar,.finder{display:none}body{background:#fff}}
+.preview{display:flex;flex-wrap:wrap;align-items:center;gap:8px 8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.preview .pv-label{font-size:12.5px;color:var(--sub);font-weight:700;letter-spacing:.02em}
+.preview .picknote{flex:1 1 100%;margin:0}
+@media print{.now,.control,.pickbar,.finder,.preview{display:none}body{background:#fff}}
 """
 
     js = """
@@ -391,6 +463,60 @@ th:first-child{text-align:left}
  var bar=document.getElementById('bar').firstElementChild;
  var tEl=document.getElementById('curtime');
  var btn=document.getElementById('toggle');
+ var afterbar=document.getElementById('afterbar'), loveBtn=document.getElementById('love'), afterProfile=document.getElementById('after-profile'), suggestBtn=document.getElementById('suggest');
+ var previewStatus=document.getElementById('preview-status');
+ var played={}; var suggestIdx=-1; var pvPending=false; var pvTimer=null;
+ // 관심 저장(localStorage) — /w/ 관심 브랜드 보드와 같은 키에 아티스트 slug를 저장한다
+ var WKEY='hanmoksori_watchlist_v1';
+ var watch=[];
+ try{ var wr=JSON.parse(localStorage.getItem(WKEY)||'[]'); watch=Array.isArray(wr)?wr.filter(function(x){return typeof x==='string'&&x;}):[]; }catch(e){ watch=[]; }
+ function saveWatch(){ try{ localStorage.setItem(WKEY, JSON.stringify(watch)); }catch(e){} }
+ function inWatch(slug){ return watch.indexOf(slug)>=0; }
+ function syncWatchUI(){
+   var c=document.getElementById('watch-count'); if(c) c.textContent=String(watch.length);
+   [].slice.call(document.querySelectorAll('.love-btn')).forEach(function(b){
+     var on=inWatch(b.dataset.slug);
+     b.setAttribute('aria-pressed', on?'true':'false');
+     b.textContent=on?'♥':'♡';
+     b.setAttribute('aria-label', b.dataset.name+(on?' 관심 아티스트에서 빼기':' 관심 아티스트 담기'));
+   });
+   if(loveBtn && loveBtn.dataset.slug){
+     var on2=inWatch(loveBtn.dataset.slug);
+     loveBtn.setAttribute('aria-pressed', on2?'true':'false');
+     loveBtn.textContent=on2?'♥ 관심 아티스트 담김 — 빼기':'♡ 관심 아티스트 담기';
+   }
+ }
+ function toggleWatch(slug){
+   if(!slug) return;
+   if(inWatch(slug)){ watch=watch.filter(function(x){return x!==slug;}); }
+   else { watch=watch.concat([slug]); }
+   saveWatch(); syncWatchUI();
+ }
+ function artistByName(name){ for(var k=0;k<D.artists.length;k++){ if(D.artists[k].name===name) return D.artists[k]; } return null; }
+ function suggestTrack(){
+   var curKey=(idx>=0&&order[idx])?order[idx].url+'|'+order[idx].title:'';
+   var k,t,key;
+   if(D.riser){ for(k=0;k<order.length;k++){ t=order[k]; key=t.url+'|'+t.title; if(key!==curKey && !played[key] && t.artist===D.riser) return k; } }
+   for(k=0;k<order.length;k++){ t=order[k]; key=t.url+'|'+t.title; if(key!==curKey && !played[key]) return k; }
+   for(k=0;k<order.length;k++){ key=order[k].url+'|'+order[k].title; if(key!==curKey) return k; }
+   return -1;
+ }
+ function updateSuggest(){
+   suggestIdx=suggestTrack();
+   if(suggestIdx>=0){ suggestBtn.textContent='이번 주 새로 들을 1곡 추천 — '+order[suggestIdx].title+' · '+order[suggestIdx].artist; }
+ }
+ function showAfter(t){
+   if(!t) return;
+   var art=artistByName(t.artist);
+   if(art){
+     loveBtn.dataset.slug=art.slug; loveBtn.dataset.name=art.name;
+     afterProfile.href='https://www.genrank.com/ko-kr/e/'+encodeURIComponent(art.slug);
+     afterProfile.textContent=art.name+' GenRank 프로필 보기 ↗';
+   }
+   afterbar.hidden=false;
+   syncWatchUI();
+   if(order.length) updateSuggest();
+ }
  function buildOrder(){
    var items=[];
    var li=[].slice.call(tracksEl.querySelectorAll('.artist'));
@@ -406,18 +532,28 @@ th:first-child{text-align:left}
    if(i<0||i>=order.length) return;
    idx=i; var t=order[idx];
    audio.src=t.url; audio.play().then(function(){playing=true; mark(t); cur.textContent=t.title+' — '+t.artist; btn.textContent='일시정지';}).catch(function(){ playing=false; btn.textContent='재생'; cur.textContent='브라우저가 재생을 막았습니다. 곡의 30초 듣기를 눌러 주세요.'; });
+   played[t.url+'|'+t.title]=true;
+   showAfter(t);
  }
  function next(){ if(!order.length) return; play((idx+1)%order.length); }
  function prev(){ if(!order.length) return; play((idx-1+order.length)%order.length); }
- audio.addEventListener('ended', function(){ if(playing) next(); });
+ audio.addEventListener('ended', function(){ if(idx>=0 && order[idx]) showAfter(order[idx]); if(playing) next(); });
  audio.addEventListener('timeupdate', function(){ if(audio.duration){ bar.style.width=Math.min(100, audio.currentTime/audio.duration*100)+'%'; tEl.textContent=Math.floor(audio.currentTime)+'초 / '+Math.floor(audio.duration)+'초'; } });
  btn.addEventListener('click', function(){ if(!playing){ if(idx<0||!audio.src) play(0); else { audio.play(); playing=true; btn.textContent='일시정지'; } } else { audio.pause(); playing=false; btn.textContent='재생'; } });
  document.getElementById('next').addEventListener('click', next);
  document.getElementById('prev').addEventListener('click', prev);
+ // 곡을 고르면 바로 뜨는 다음 행동 바 — 다시 듣기 · 관심 아티스트 담기(♡) · GenRank 프로필 · 새로 들을 1곡 추천
+ document.getElementById('again').addEventListener('click', function(){
+   if(idx<0||!audio.src){ buildOrder(); if(order.length) play(0); return; }
+   audio.currentTime=0; audio.play().then(function(){ playing=true; btn.textContent='일시정지'; }, function(){});
+ });
+ loveBtn.addEventListener('click', function(){ if(loveBtn.dataset.slug) toggleWatch(loveBtn.dataset.slug); });
+ suggestBtn.addEventListener('click', function(){ updateSuggest(); if(suggestIdx>=0) play(suggestIdx); });
  tracksEl.addEventListener('click', function(e){
+   var lb=e.target.closest('.love-btn'); if(lb){ e.preventDefault(); toggleWatch(lb.dataset.slug); return; }
    var a=e.target.closest('.tr-play'); if(!a) return; e.preventDefault();
    buildOrder(); var i=order.findIndex(function(x){return x.url===a.dataset.preview && x.title===a.dataset.title;});
-   if(i>=0) play(i); else { audio.src=a.dataset.preview; audio.play(); }
+   if(i>=0) play(i); else { audio.src=a.dataset.preview; audio.play(); played[a.dataset.preview+'|'+a.dataset.title]=true; showAfter({title:a.dataset.title, artist:a.dataset.artist}); }
  });
  // AI 선택 → 그 AI가 더 많이 언급한 순서로 다시 배열
  var chips=[].slice.call(document.querySelectorAll('.chip'));
@@ -488,6 +624,7 @@ th:first-child{text-align:left}
      var w=(j.meta && j.meta.week_start) || '';
      liveStatus.textContent='확인됨 — 파일의 측정 주 '+w+' (캐시된 화면: '+D.week+')';
      weekNote.hidden=false;
+     if(pvPending){ pvPending=false; previewStatus.textContent='정상 확인으로 복구되었습니다 — 캐시된 목록은 그대로입니다.'; }
      if(w && w!==D.week){ weekNote.textContent='새 측정 주('+w+')가 나왔습니다 — 주간 워크플로우가 다시 빌드하면 이 화면이 새 주 플레이리스트로 바뀝니다.'; }
      else { weekNote.textContent='파일의 측정 주가 화면('+D.week+')과 같습니다. 다음 측정 주는 2026-12-27입니다.'; }
    }).catch(function(err){
@@ -495,10 +632,34 @@ th:first-child{text-align:left}
      liveStatus.textContent='확인 실패 — 캐시된 화면은 그대로 동작합니다.';
    });
  }
+ // 상태 처리 미리 보기 — 같은 화면 처리(#empty-search·#slow-note·#error-banner·#retry)를 버튼으로 바로 켜고 복구
+ document.getElementById('pv-empty').addEventListener('click', function(){
+   q.value='미리보기없는검색어'; applyFilter();
+   previewStatus.textContent='빈 검색 결과 안내(#empty-search)를 켰습니다 — ‘검색어 지우기’를 누르면 10팀 20곡이 복구됩니다.';
+   if(!emptySearch.hidden) emptySearch.scrollIntoView({block:'center'});
+ });
+ document.getElementById('pv-slow').addEventListener('click', function(){
+   if(pvTimer){ clearTimeout(pvTimer); pvTimer=null; }
+   pvPending=true;
+   slowNote.hidden=false; errBanner.hidden=true; weekNote.hidden=true;
+   liveStatus.textContent='미리 보기 — 응답이 3초 넘게 걸리는 상황을 보여 주고 있습니다.';
+   previewStatus.textContent='느린 응답 안내(#slow-note)를 켰습니다 — 잠시 뒤 data/latest.json을 다시 읽어 자동으로 복구합니다.';
+   slowNote.scrollIntoView({block:'center'});
+   pvTimer=setTimeout(function(){ pvTimer=null; checkData(); }, 2200);
+ });
+ document.getElementById('pv-error').addEventListener('click', function(){
+   if(pvTimer){ clearTimeout(pvTimer); pvTimer=null; }
+   pvPending=true;
+   slowNote.hidden=true; weekNote.hidden=true; errBanner.hidden=false;
+   liveStatus.textContent='미리 보기 — 데이터를 다시 불러오지 못한 상황을 보여 주고 있습니다.';
+   previewStatus.textContent='오류 배너(#error-banner)를 켰습니다 — ‘다시 불러오기’를 누르면 정상 확인으로 복구됩니다.';
+   errBanner.scrollIntoView({block:'center'});
+ });
  recheck.addEventListener('click', checkData);
  document.getElementById('retry').addEventListener('click', checkData);
  buildOrder();
  updateEmptyList();
+ syncWatchUI();
 })();
 """.replace("__DATA__", js_data)
 
@@ -525,29 +686,31 @@ th:first-child{text-align:left}
 <header class="top">
   <a class="brand" href="./">AI 라디오<i>.</i></a>
   <span class="week">{esc(fmt_week(week))} · 출처: GenRank.com · 다음 측정 {esc(fmt_week(next_week))}</span>
-  <nav><a href="c/">카테고리 40</a><a href="b/">브랜드 387</a><a href="q/">질문 400</a></nav>
+  <nav><a href="w/" id="watch-link" aria-label="관심 저장 목록 열기">관심 저장 <b id="watch-count">0</b></a><a href="c/">카테고리 40</a><a href="b/">브랜드 387</a><a href="q/">질문 400</a></nav>
 </header>
 <main>
 <section class="hero" aria-label="소개">
   <p class="kicker">GenRank.com 주간 측정 {esc(week)} · 음악 아티스트 1~10위 · 6개 AI 언급 수</p>
   <h1>이번 주 AI 6곳이 가장 많이 부른 가수 10팀</h1>
-  <p class="lede">GenRank.com은 매주 6개 AI 서비스에 같은 질문을 하고 답변에 나온 이름을 세어 순위를 냅니다. 이번 주 ‘음악 아티스트’ 1~10위 팀의 노래를 Apple iTunes 30초 미리듣기로 이어 붙였습니다. 내가 주로 쓰는 AI를 고르면, 그 AI가 더 많이 부른 순서로 다시 정렬됩니다. 10팀 중 {len(no_2026)}팀은 2026년 신곡 없이도 10위 안에 들었습니다.</p>
+  <p class="lede">AI 6곳이 이번 주 가장 많이 부른 가수 10팀의 노래 20곡을 30초 미리듣기로 이어 듣는 주간 라디오입니다.</p>
+  <div class="control">
+    <button class="btn playbig" id="all" type="button">▶ 20곡 이어 듣기</button>
+    <button class="btn ghost" id="ics" type="button">매주 월요일 알림 (.ics)</button>
+    <button class="btn ghost" id="copy" type="button">곡 목록 복사</button>
+  </div>
+  <p class="weekly-note">매주 월요일 오전 8시(KST)에 새 측정 주 목록으로 바뀝니다 — ‘매주 월요일 알림 (.ics)’을 누르면 캘린더에 매주 반복 일정이 추가됩니다. 곡을 고르면 ‘다시 듣기 · ♡ 관심 아티스트 담기 · GenRank 프로필 보기 · 새로 들을 1곡 추천’이 재생 바에 이어서 뜹니다.</p>
+  <p class="lede-sub">내가 주로 쓰는 AI를 고르면, 그 AI가 더 많이 부른 순서로 목록이 다시 정렬됩니다. 10팀 중 {len(no_2026)}팀은 2026년 신곡 없이도 10위 안에 들었고, 2026년 신곡 {len(new_2026)}팀 평균 순위 {avg_new:.1f}위·신곡 없는 {len(no_2026)}팀 {avg_old:.1f}위입니다. <a href="#cross">교차 통계 보기 ↓</a></p>
+  <div class="pickbar" role="group" aria-label="내가 쓰는 AI 고르기">
+    <button class="chip" type="button" data-s="-1" aria-pressed="true">전체 순위</button>
+    {"".join(f'<button class="chip" type="button" data-s="{s}" aria-pressed="false">{esc(surfaces[s])}</button>' for s in range(n_surf))}
+  </div>
+  <p class="picknote" id="picknote">GenRank.com 순위(6곳 가중) 순서입니다.</p>
   <div class="finder">
     <label class="sr" for="q">가수·노래 찾기</label>
     <input id="q" type="search" placeholder="가수·노래 찾기 (예: 아이유, JUMP)" autocomplete="off">
     <button class="chip" type="button" id="qclear" hidden>검색어 지우기</button>
     <span class="picknote" id="qnote" role="status"></span>
   </div>
-  <div class="control">
-    <button class="btn" id="all" type="button">▶ 20곡 이어 듣기</button>
-    <button class="btn ghost" id="ics" type="button">캘린더에 매주 월요일 추가 (.ics)</button>
-    <button class="btn ghost" id="copy" type="button">곡 목록 복사</button>
-  </div>
-  <div class="pickbar" role="group" aria-label="내가 쓰는 AI 고르기">
-    <button class="chip" type="button" data-s="-1" aria-pressed="true">전체 순위</button>
-    {"".join(f'<button class="chip" type="button" data-s="{s}" aria-pressed="false">{esc(surfaces[s])}</button>' for s in range(n_surf))}
-  </div>
-  <p class="picknote" id="picknote">GenRank.com 순위(6곳 가중) 순서입니다.</p>
 </section>
 
 <div class="now" aria-live="polite">
@@ -557,14 +720,20 @@ th:first-child{text-align:left}
   <button type="button" id="prev">이전</button>
   <button type="button" id="toggle">재생</button>
   <button type="button" id="next">다음</button>
+  <div id="afterbar" class="afterbar" role="group" aria-label="곡을 고른 뒤 이어서 할 일" hidden>
+    <button type="button" id="again">다시 듣기</button>
+    <button type="button" id="love" aria-pressed="false">♡ 관심 아티스트 담기</button>
+    <a id="after-profile" href="{GR}/c/{CAT_KEY}" target="_blank" rel="noopener">GenRank 프로필 보기 ↗</a>
+    <button type="button" id="suggest">이번 주 새로 들을 1곡 추천</button>
+  </div>
 </div>
 <div id="bar" aria-hidden="true"><i></i></div>
+<p id="empty-search" class="notice" role="status" hidden></p>
+<p id="empty-list" class="notice" role="status" hidden>고른 가수가 없어 재생 목록이 비어 있습니다. 가수 옆 체크를 다시 켜거나 <button type="button" id="selectall" class="linkbtn">전체 선택</button>을 누르세요.</p>
 
 <ol id="tracks" aria-label="이번 주 AI 라디오 트랙 목록">
 {artist_items}
 </ol>
-<p id="empty-search" class="notice" role="status" hidden></p>
-<p id="empty-list" class="notice" role="status" hidden>고른 가수가 없어 재생 목록이 비어 있습니다. 가수 옆 체크를 다시 켜거나 <button type="button" id="selectall" class="linkbtn">전체 선택</button>을 누르세요.</p>
 
 <section aria-label="이번 주 발견">
   <h2>이번 주 발견</h2>
@@ -578,6 +747,16 @@ th:first-child{text-align:left}
   <div class="tblwrap"><table>
     <thead><tr><th>순위</th><th>아티스트</th><th>최신 곡</th><th>발매일</th><th>연도</th><th>근거</th></tr></thead>
     <tbody>{rel_rows}</tbody>
+  </table></div>
+</section>
+
+<section id="cross" aria-label="최신 발매 연도별 분포">
+  <h2>최신 발매 연도별 분포 — iTunes × GenRank 교차 통계</h2>
+  <p class="keyline"><b>오래된 곡·발매 공백에도 AI는 계속 추천합니다</b> — 가장 오래된 최신곡은 {esc(oldest["name"])}({esc(oldest_date)}, {oldest_days:,}일 전)인데도 이번 주 {oldest["rank"]}위(지난주 {oldest["prev"]}위)이고, 최신 발매 연도별 평균 순위는 {esc(year_avg_text)}입니다.</p>
+  <p class="sub">가수별 Apple iTunes 최신 발매 연도로 10팀을 묶고 GenRank.com 이번 주 순위를 평균 냈습니다. 2026년 신곡 {len(new_2026)}팀 평균 {avg_new:.1f}위 vs 2026년 신곡이 없는 {len(no_2026)}팀 평균 {avg_old:.1f}위({avg_gap:.1f}계단 차이). 팀 이름은 GenRank 프로필, ‘iTunes ↗’는 그 곡의 iTunes 페이지로 갑니다.</p>
+  <div class="tblwrap"><table>
+    <thead><tr><th>최신 발매 연도</th><th class="num">팀 수</th><th class="left">팀 (GenRank 순위 · iTunes)</th><th class="num">평균 순위</th><th class="num">발매일</th></tr></thead>
+    <tbody>{year_rows}</tbody>
   </table></div>
 </section>
 
@@ -608,13 +787,20 @@ th:first-child{text-align:left}
   </table></div>
 </section>
 
-<section class="livecheck" aria-label="데이터 상태">
-  <h2>이번 주 데이터 상태</h2>
-  <p class="sub">‘데이터 상태 확인’을 누르면 캐시 파일 <code>data/latest.json</code>을 지금 다시 읽어 새 측정 주가 나왔는지 확인합니다. 3초 넘게 걸리면 느린 응답 안내, 실패하면 오류 배너와 ‘다시 불러오기’ 버튼이 나오고, 화면의 캐시된 목록은 그대로 유지됩니다.</p>
+<section class="livecheck" id="status" aria-label="데이터 상태와 상태 처리 미리 보기">
+  <h2>데이터 상태와 상태 처리 미리 보기</h2>
+  <p class="sub">‘데이터 상태 확인’을 누르면 캐시 파일 <code>data/latest.json</code>을 지금 다시 읽어 새 측정 주가 나왔는지 확인합니다. 3초 넘게 걸리면 느린 응답 안내, 실패하면 오류 배너와 ‘다시 불러오기’ 버튼이 나오고, 화면의 캐시된 목록은 그대로 유지됩니다. 아래 ‘상태 처리 미리 보기’ 버튼 3개는 같은 화면 처리를 바로 켜 보여 줍니다.</p>
   <p><button class="btn ghost" id="recheck" type="button">데이터 상태 확인</button> <span id="live-status" class="picknote" role="status">캐시된 측정 주: {esc(week)}</span></p>
   <p id="slow-note" class="notice" role="status" hidden>응답이 3초 넘게 걸립니다 — data/latest.json을 다시 읽는 중입니다…</p>
   <div id="error-banner" class="notice error" role="alert" hidden>데이터를 다시 불러오지 못했습니다(네트워크 오류·파일 없음). 위 재생 목록은 캐시된 값으로 그대로 재생됩니다. <button type="button" id="retry" class="linkbtn">다시 불러오기</button></div>
   <p id="week-note" class="notice" role="status" hidden></p>
+  <div class="preview" role="group" aria-label="상태 처리 미리 보기">
+    <span class="pv-label">상태 처리 미리 보기</span>
+    <button type="button" class="chip" id="pv-empty">빈 검색</button>
+    <button type="button" class="chip" id="pv-slow">느린 응답</button>
+    <button type="button" class="chip" id="pv-error">오류·재시도</button>
+    <span class="picknote" id="preview-status" role="status">누르면 빈 결과·느린 응답·오류 화면이 실제로 켜지고, 같은 코드로 복구됩니다.</span>
+  </div>
 </section>
 
 <footer class="foot">

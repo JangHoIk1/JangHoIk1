@@ -538,11 +538,12 @@ def head_html(*, title: str, desc: str, canonical: str, prefix: str, page: str,
         f'  <meta property="og:image" content="{SITE}/og-image.png">\n'
         '  <meta property="og:image:width" content="1200">\n'
         '  <meta property="og:image:height" content="630">\n'
-        '  <meta property="og:image:alt" content="AI 라디오 — AI 6곳이 같은 1위를 꼽은 카테고리 · GenRank.com 주간 리포트">\n'
+        f'  <meta property="og:image:alt" content="{esc(title)}">\n'
         '  <meta name="twitter:card" content="summary_large_image">\n'
         f'  <meta name="twitter:title" content="{esc(title)}">\n'
         f'  <meta name="twitter:description" content="{esc(desc)}">\n'
         f'  <meta name="twitter:image" content="{SITE}/og-image.png">\n'
+        f'  <meta name="twitter:image:alt" content="{esc(title)}">\n'
         f'  <link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml">\n'
         f"  {css}\n"
         f"{ld}"
@@ -1679,8 +1680,20 @@ def build_question_page(model: dict[str, Any], cat: dict[str, Any], q: dict[str,
         f"{fmt_week(week)} GenRank.com 질문 ‘{q.get('text')}’이(가) 속한 ‘{cat['name']}’ 카테고리의 AI 6곳 공통 1위 {count}/{total}, "
         f"1위 {consensus}, 상위 10위와 AI별 언급 수. 출처: GenRank.com"
     )
+    jsonld = json.dumps({
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [{
+            "@type": "Question",
+            "name": q.get("text"),
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": f"{fmt_week(week)} GenRank.com 기준, AI {total}곳 가운데 {count}곳이 ‘{cat['name']}’ 카테고리 1위로 {consensus}를 가장 많이 언급했습니다. 상위 10위와 AI별 언급 수는 질문 페이지 본문에서 볼 수 있습니다.",
+            },
+        }],
+    }, ensure_ascii=False)
     return page_shell(model=model, page="question", title=title, desc=desc, canonical=page_url("question", q.get("slug")),
-                      prefix=prefix, nav_current="home", body=body)
+                      prefix=prefix, nav_current="home", body=body, jsonld=jsonld)
 
 
 # --------------------------------------------------------------------------- watch page
