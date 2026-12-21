@@ -506,7 +506,8 @@ def build_diag_data(cats: list[dict[str, Any]], brands: dict[str, dict[str, Any]
 
 def head_html(*, title: str, desc: str, canonical: str, prefix: str, page: str,
               inline_css: str | None = None, inline_js: str | None = None,
-              og_type: str = "website", jsonld: str | None = None) -> str:
+              og_type: str = "website", jsonld: str | None = None,
+              og_image: str | None = None) -> str:
     css = f'<link rel="stylesheet" href="{prefix}assets/styles.css">'
     if inline_css:
         css += f"<style>{inline_css}</style>"
@@ -518,6 +519,7 @@ def head_html(*, title: str, desc: str, canonical: str, prefix: str, page: str,
     ld = ""
     if jsonld:
         ld = f'<script type="application/ld+json">{jsonld}</script>\n'
+    og_img = og_image or f"{SITE}/og-image.png"
     return (
         "<!doctype html>\n"
         '<html lang="ko">\n'
@@ -535,14 +537,14 @@ def head_html(*, title: str, desc: str, canonical: str, prefix: str, page: str,
         f'  <meta property="og:title" content="{esc(title)}">\n'
         f'  <meta property="og:description" content="{esc(desc)}">\n'
         f'  <meta property="og:url" content="{esc(canonical)}">\n'
-        f'  <meta property="og:image" content="{SITE}/og-image.png">\n'
+        f'  <meta property="og:image" content="{esc(og_img)}">\n'
         '  <meta property="og:image:width" content="1200">\n'
         '  <meta property="og:image:height" content="630">\n'
         f'  <meta property="og:image:alt" content="{esc(title)}">\n'
         '  <meta name="twitter:card" content="summary_large_image">\n'
         f'  <meta name="twitter:title" content="{esc(title)}">\n'
         f'  <meta name="twitter:description" content="{esc(desc)}">\n'
-        f'  <meta name="twitter:image" content="{SITE}/og-image.png">\n'
+        f'  <meta name="twitter:image" content="{esc(og_img)}">\n'
         f'  <meta name="twitter:image:alt" content="{esc(title)}">\n'
         f'  <link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml">\n'
         f"  {css}\n"
@@ -595,9 +597,10 @@ def footer_html(prefix: str, model: dict[str, Any]) -> str:
 
 def page_shell(*, model: dict[str, Any], page: str, title: str, desc: str, canonical: str, prefix: str,
                nav_current: str, body: str, inline_css: str | None = None, inline_js: str | None = None,
-               jsonld: str | None = None, og_type: str = "website") -> str:
+               jsonld: str | None = None, og_type: str = "website", og_image: str | None = None) -> str:
     head = head_html(title=title, desc=desc, canonical=canonical, prefix=prefix, page=page,
-                     inline_css=inline_css, inline_js=inline_js, og_type=og_type, jsonld=jsonld)
+                     inline_css=inline_css, inline_js=inline_js, og_type=og_type, jsonld=jsonld,
+                     og_image=og_image)
     body_attrs = (
         f'data-page="{esc(page)}" data-week="{esc(model["week"])}" '
         f'data-generated="{esc(model["generated"])}" data-generated-iso="{esc(model["gen_iso"])}" '
@@ -1448,7 +1451,8 @@ def build_category_page(model: dict[str, Any], cat: dict[str, Any], prefix: str 
     }, ensure_ascii=False, separators=(",", ":"))
 
     return page_shell(model=model, page="category", title=title, desc=desc, canonical=cat["abs_url"], prefix=prefix,
-                      nav_current="home", body=body, jsonld=jsonld, og_type="article")
+                      nav_current="home", body=body, jsonld=jsonld, og_type="article",
+                      og_image=f"{SITE}/c/{qseg(cat['key'])}/og.png")
 
 
 # --------------------------------------------------------------------------- brand pages
@@ -1563,7 +1567,8 @@ def build_brand_page(model: dict[str, Any], b: dict[str, Any], prefix: str = "..
         "about": {"@type": "Thing", "name": name, "sameAs": genrank_entity_url(slug)},
     }, ensure_ascii=False, separators=(",", ":"))
     return page_shell(model=model, page="brand", title=title, desc=desc, canonical=page_url("brand", slug), prefix=prefix,
-                      nav_current="brands", body=body, jsonld=jsonld)
+                      nav_current="brands", body=body, jsonld=jsonld,
+                      og_image=f"{SITE}/b/{qseg(slug)}/og.png")
 
 
 # --------------------------------------------------------------------------- brands directory
@@ -1623,7 +1628,7 @@ def build_brands_index(model: dict[str, Any], prefix: str = "../") -> str:
         "어느 카테고리에서 몇 위이고 AI 6곳 중 몇 곳이 1위로 꼽았는지, GenRank.com 프로필 링크까지 확인합니다. 출처: GenRank.com"
     )
     return page_shell(model=model, page="brands", title=title, desc=desc, canonical=page_url("brands"), prefix=prefix,
-                      nav_current="brands", body=body)
+                      nav_current="brands", body=body, og_image=f"{SITE}/b/og.png")
 
 
 # --------------------------------------------------------------------------- question page
@@ -1693,7 +1698,8 @@ def build_question_page(model: dict[str, Any], cat: dict[str, Any], q: dict[str,
         }],
     }, ensure_ascii=False)
     return page_shell(model=model, page="question", title=title, desc=desc, canonical=page_url("question", q.get("slug")),
-                      prefix=prefix, nav_current="home", body=body, jsonld=jsonld)
+                      prefix=prefix, nav_current="home", body=body, jsonld=jsonld,
+                      og_image=f"{SITE}/q/{qseg(q.get('slug'))}/og.png")
 
 
 # --------------------------------------------------------------------------- watch page
@@ -1730,7 +1736,7 @@ def build_watch_page(model: dict[str, Any], prefix: str = "../") -> str:
         "보고서용 요약 문장·마크다운·CSV로 내보내는 관심 브랜드 보드. 목록은 브라우저에만 저장됩니다. 출처: GenRank.com"
     )
     return page_shell(model=model, page="watch", title=title, desc=desc, canonical=page_url("watch"), prefix=prefix,
-                      nav_current="watch", body=body)
+                      nav_current="watch", body=body, og_image=f"{SITE}/w/og.png")
 
 
 # --------------------------------------------------------------------------- 404 page

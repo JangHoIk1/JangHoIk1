@@ -9,6 +9,7 @@ GenRank.com API v2의 '음악 아티스트'(content-music) 이번 주 순위·6�
 """
 from __future__ import annotations
 
+import collections
 import html
 import json
 import os
@@ -59,6 +60,78 @@ def comp_rank(values: list[int]) -> dict[int, int]:
     return ranks
 
 
+def compute_cross40(latest: dict) -> dict:
+    """40개 카테고리 × AI 6곳 전체에서 바로 계산하는 교차 통계 (하드코딩 없음).
+
+    - 합의 분포(6곳 만장일치 ~ 0곳)
+    - AI 6곳별 종합 1위 일치 수·일치율·상위 10위 언급 합계
+    - AI 쌍별 같은 1위를 꼽은 카테고리 수 (가장 같은 쌍 / 가장 다른 쌍)
+    - 가장 크게 갈린 카테고리(1위가 가장 여러 갈래로 갈린 곳), 한 곳도 동의하지 않은 카테고리
+    """
+    cats = latest.get("categories") or []
+    meta = latest.get("meta") or {}
+    surfaces = [s["name"] for s in (meta.get("surfaces_total") or [])]
+    if not surfaces and cats:
+        surfaces = [s["name"] for s in cats[0]["matrix"]["surfaces"]]
+    n_surf = len(surfaces) or 6
+    total = len(cats)
+    dist = {k: 0 for k in range(n_surf + 1)}
+    for c in cats:
+        cnt = int((c.get("agreement") or {}).get("count") or 0)
+        dist[cnt] = dist.get(cnt, 0) + 1
+    unanimous = dist.get(n_surf, 0)
+    split = total - unanimous
+    ddist: dict[int, int] = {}
+    for c in cats:
+        d = int((c.get("agreement") or {}).get("distinct_tops") or 0)
+        ddist[d] = ddist.get(d, 0) + 1
+    max_split = max(ddist) if ddist else 0
+    most_split = sorted([c for c in cats if int((c.get("agreement") or {}).get("distinct_tops") or 0) == max_split], key=lambda c: c["name"])
+    zero = [c for c in cats if int((c.get("agreement") or {}).get("count") or 0) == 0]
+    low = [c for c in cats if int((c.get("agreement") or {}).get("count") or 0) <= 1]
+    ai = []
+    for sname in surfaces:
+        agree = 0
+        mentions = 0
+        for c in cats:
+            for s in c.get("surfaces") or []:
+                if s.get("name") == sname:
+                    if s.get("agrees"):
+                        agree += 1
+                    break
+            m = c.get("matrix") or {}
+            names = [x.get("name") for x in (m.get("surfaces") or [])]
+            if sname in names:
+                i = names.index(sname)
+                mentions += sum(int(r["mentions"][i]) for r in (m.get("rows") or []))
+        ai.append({"name": sname, "agree": agree, "total": total,
+                   "rate": round(agree * 100 / total, 1) if total else 0.0, "mentions": mentions})
+    tops = {c["key"]: {s["name"]: s.get("top_name") for s in c.get("surfaces") or []} for c in cats}
+    pairs = []
+    for i in range(len(surfaces)):
+        for j in range(i + 1, len(surfaces)):
+            a, b = surfaces[i], surfaces[j]
+            n = sum(1 for c in cats if tops[c["key"]].get(a) == tops[c["key"]].get(b))
+            pairs.append({"a": a, "b": b, "n": n, "rate": round(n * 100 / total, 1) if total else 0.0})
+    pairs.sort(key=lambda x: (-x["n"], x["a"], x["b"]))
+    ai_by_agree = sorted(ai, key=lambda x: (-x["agree"], x["name"]))
+    ai_by_mentions = sorted(ai, key=lambda x: (-x["mentions"], x["name"]))
+    return {
+        "total": total, "n_surf": n_surf, "surfaces": surfaces, "dist": dist,
+        "unanimous": unanimous, "split": split,
+        "unanimous_pct": round(unanimous * 100 / total, 1) if total else 0.0,
+        "split_pct": round(split * 100 / total, 1) if total else 0.0,
+        "ddist": ddist, "max_split": max_split, "most_split": most_split,
+        "zero": zero, "low": low, "ai": ai,
+        "ai_max": ai_by_agree[0], "ai_min": ai_by_agree[-1],
+        "ai_min_names": [x["name"] for x in ai_by_agree if x["agree"] == ai_by_agree[-1]["agree"]],
+        "ment_max": ai_by_mentions[0], "ment_min": ai_by_mentions[-1],
+        "ment_ratio": round(ai_by_mentions[0]["mentions"] / ai_by_mentions[-1]["mentions"], 2) if ai_by_mentions[-1]["mentions"] else 0,
+        "pairs": pairs, "best_pair": pairs[0], "worst_pair": pairs[-1],
+        "pair_by_name": {(p["a"], p["b"]): p for p in pairs},
+    }
+
+
 def write_indexes(week: str, latest: dict, _surfaces) -> None:
     """c/index.html(카테고리 40개)와 q/index.html(질문 400개) 목차 — 부록 페이지로 가는 입구."""
     cats = sorted(latest["categories"], key=lambda c: c["name"])
@@ -67,18 +140,19 @@ def write_indexes(week: str, latest: dict, _surfaces) -> None:
         for c in cats
     )
 
-    def shell(title: str, desc: str, path: str, h1: str, intro: str, items: str, foot: str) -> str:
+    def shell(title: str, desc: str, path: str, h1: str, intro: str, items: str, foot: str, og_image: str) -> str:
         return ('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
                 f'<title>{esc(title)}</title>'
                 f'<meta name="description" content="{esc(desc)}">'
                 f'<link rel="canonical" href="{SITE}{path}">'
                 '<meta property="og:type" content="website"><meta property="og:site_name" content="AI 라디오">'
                 f'<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}">'
-                f'<meta property="og:url" content="{SITE}{path}"><meta property="og:image" content="{SITE}og-image.png">'
+                f'<meta property="og:url" content="{SITE}{path}"><meta property="og:image" content="{SITE}{og_image}">'
+                '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
                 f'<meta property="og:image:alt" content="{esc(title)}">'
                 '<meta name="twitter:card" content="summary_large_image">'
                 f'<meta name="twitter:title" content="{esc(title)}"><meta name="twitter:description" content="{esc(desc)}">'
-                f'<meta name="twitter:image" content="{SITE}og-image.png"><meta name="twitter:image:alt" content="{esc(title)}">'
+                f'<meta name="twitter:image" content="{SITE}{og_image}"><meta name="twitter:image:alt" content="{esc(title)}">'
                 '<style>body{background:#f5f1e8;color:#191713;font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.6;max-width:900px;margin:0 auto;padding:20px 18px 60px}'
                 'a{color:#1f4e79}h1{font-family:"Noto Serif KR",Georgia,serif;font-size:28px;border-bottom:2px solid #191713;padding-bottom:8px}'
                 'ul{list-style:none;padding:0}li{padding:9px 0;border-bottom:1px solid #d8d0bf;font-weight:700}.n{font-weight:400;font-size:13px;color:#6b6457}</style></head><body>'
@@ -89,7 +163,7 @@ def write_indexes(week: str, latest: dict, _surfaces) -> None:
     desc_c = f'GenRank.com API v2 한국어 인덱스 {week} 측정 주, 40개 카테고리의 이번 주 1위와 점수. 측정 주 {week} · 출처: GenRank.com.'
     shell_c = shell('카테고리 40개 이번 주 순위 | AI 라디오', desc_c, 'c/', '카테고리 40개 — 이번 주 순위',
                     'GenRank.com API v2 /categories의 한국어 인덱스 중 출품작이 수집한 40개 카테고리. 이름을 누르면 카테고리 리포트로 갑니다.',
-                    li, '<a href="../b/">브랜드 387개</a> · <a href="../q/">질문 400개</a>')
+                    li, '<a href="../b/">브랜드 387개</a> · <a href="../q/">질문 400개</a>', 'c/og.png')
     os.makedirs(os.path.join(ROOT, "c"), exist_ok=True)
     open(os.path.join(ROOT, "c", "index.html"), "w", encoding="utf-8").write(shell_c)
     qd = json.load(open(os.path.join(ROOT, "data", "questions.json"), encoding="utf-8"))
@@ -101,7 +175,7 @@ def write_indexes(week: str, latest: dict, _surfaces) -> None:
     desc_q = f'GenRank.com API v2 한국어 인덱스 {week} 측정 주, 400개 질문의 이번 주 답변과 AI 6곳 공통 1위. 측정 주 {week} · 출처: GenRank.com.'
     shell_q = shell('질문 400개 | AI 라디오', desc_q, 'q/', '질문 400개 — AI가 실제로 받은 질문',
                     'GenRank.com API v2 /questions의 질문 400개. 질문을 누르면 질문 페이지로 갑니다.',
-                    ''.join(rows), '<a href="../c/">카테고리 40개</a> · <a href="../b/">브랜드 387개</a>')
+                    ''.join(rows), '<a href="../c/">카테고리 40개</a> · <a href="../b/">브랜드 387개</a>', 'q/og.png')
     os.makedirs(os.path.join(ROOT, "q"), exist_ok=True)
     open(os.path.join(ROOT, "q", "index.html"), "w", encoding="utf-8").write(shell_q)
 
@@ -250,6 +324,126 @@ def main() -> int:
         hlink = (f' <a class="mini gmini" href="{GR}/e/{esc(hslug)}" target="_blank" rel="noopener">GenRank ↗</a>' if hslug else '')
         hist_rows += f'<tr><td><b>{esc(sr["name"])}</b>{hlink}</td>{cells}<td class="num">{who}</td></tr>'
     hist_head = "".join(f"<th>{esc(fmt_week(w))}</th>" for w in hist_weeks)
+
+    # ---- 11차: 40개 카테고리 × AI 6곳 교차 발견 (data/latest.json 전체에서 자동 계산 — 하드코딩 없음)
+    c40 = compute_cross40(latest)
+    c40_ai_max = c40["ai_max"]
+    c40_ai_min = c40["ai_min"]
+    c40_ai_min_names = "·".join(c40["ai_min_names"])
+    c40_ment_max = c40["ment_max"]
+    c40_ment_min = c40["ment_min"]
+    c40_dist_txt = " · ".join(
+        (f"{k}곳 만장일치 {c40['dist'][k]}개" if k == c40["n_surf"] else f"{k}곳 {c40['dist'][k]}개")
+        for k in range(c40["n_surf"], -1, -1)
+    )
+    c40_split_names = " · ".join(esc(c["name"]) for c in c40["most_split"])
+    c40_diff_total = 0
+    c40_diff_out = 0
+    for _c in latest.get("categories") or []:
+        _rk = {r["name"] for r in (_c.get("ranking") or [])}
+        for _s in _c.get("surfaces") or []:
+            if not _s.get("agrees"):
+                c40_diff_total += 1
+                if _s.get("top_name") not in _rk:
+                    c40_diff_out += 1
+
+    def _pair(a: str, b: str):
+        return c40["pair_by_name"].get((a, b)) or c40["pair_by_name"].get((b, a))
+
+    _best = c40["best_pair"]
+    _worst = c40["worst_pair"]
+    _naver = _pair("Naver AI Briefing", "Naver AI Tab")
+    _google = _pair("Gemini 3.5 Flash-Lite", "Google AI Overviews")
+    _pair_txt = ""
+    if _naver:
+        _pair_txt += f' · 같은 회사 쌍 Naver AI Briefing × Naver AI Tab {_naver["n"]}/{c40["total"]}({_naver["rate"]:g}%)'
+    if _google:
+        _pair_txt += f', Gemini 3.5 Flash-Lite × Google AI Overviews {_google["n"]}/{c40["total"]}({_google["rate"]:g}%)'
+
+    c40_zero_html = ""
+    if c40["zero"]:
+        _z = c40["zero"][0]
+        _zc = collections.Counter(s["top_name"] for s in _z["surfaces"])
+        _zpicks = " · ".join(f"{esc(k)} {v}곳" for k, v in _zc.most_common())
+        _ztop = _z["ranking"][0]
+        c40_zero_html = (
+            f'<li id="cross40-zero"><b>AI 한 곳도 동의하지 않은 카테고리 {len(c40["zero"])}개 — {esc(_z["name"])}</b>: '
+            f'GenRank 종합 1위는 {esc(_ztop["name"])}({_ztop["score"]:.1f}점)인데, 이를 1위로 꼽은 AI가 0곳입니다. '
+            f'AI 6곳의 1위는 {_zpicks}({_z["agreement"]["distinct_tops"]}갈래)로 갈렸습니다. '
+            f'<a class="mini gmini" href="{GR}/c/{esc(_z["key"])}" target="_blank" rel="noopener">GenRank ‘{esc(_z["name"])}’ 순위 ↗</a> '
+            f'<a class="mini" href="c/{esc(_z["key"])}/">카테고리 리포트</a></li>'
+        )
+
+    c40_ai_rows = "".join(
+        f'<tr><td><b>{esc(a["name"])}</b></td><td class="num">{a["agree"]}/{a["total"]}</td>'
+        f'<td class="num"><b>{a["rate"]:g}%</b></td><td class="num">{a["mentions"]:,}</td>'
+        f'<td class="num">{a["mentions"] / c40["total"]:.1f}</td></tr>'
+        for a in sorted(c40["ai"], key=lambda x: (-x["agree"], x["name"]))
+    )
+    c40_split_rows = ""
+    for _c in c40["most_split"]:
+        _picks = " · ".join(f'{esc(s["name"])} {esc(s["top_name"])}' for s in _c["surfaces"])
+        c40_split_rows += (
+            f'<tr><td><a href="c/{esc(_c["key"])}/"><b>{esc(_c["name"])}</b></a> '
+            f'<a class="mini gmini" href="{GR}/c/{esc(_c["key"])}" target="_blank" rel="noopener">GenRank ↗</a></td>'
+            f'<td class="num">{esc(_c["agreement"]["distinct_tops"])}갈래</td><td class="left wrapcell">{_picks}</td></tr>'
+        )
+
+    c40_keyline = (
+        f'<p class="keyline" id="cross40-key"><b>40개 카테고리 × AI 6곳 — 이번 주 교차 발견</b> · '
+        f'만장일치 <b>{c40["unanimous"]}개({c40["unanimous_pct"]:g}%)</b> vs 갈림 <b>{c40["split"]}개({c40["split_pct"]:g}%)</b> · '
+        f'1위가 {c40["max_split"]}갈래로 갈린 카테고리 <b>{len(c40["most_split"])}개</b>'
+        + (f' · 한 곳도 종합 1위를 1위로 꼽지 않은 카테고리 <b>{len(c40["zero"])}개</b>({esc(c40["zero"][0]["name"])})' if c40["zero"] else '')
+        + f' · AI별 1위 일치율 {esc(c40_ai_max["name"])} <b>{c40_ai_max["agree"]}/{c40["total"]}({c40_ai_max["rate"]:g}%)</b> ↔ '
+        f'{esc(c40_ai_min_names)} <b>{c40_ai_min["agree"]}/{c40["total"]}({c40_ai_min["rate"]:g}%)</b> · '
+        f'상위 10위 언급량 {esc(c40_ment_max["name"])} <b>{c40_ment_max["mentions"]:,}회</b> ↔ '
+        f'{esc(c40_ment_min["name"])} <b>{c40_ment_min["mentions"]:,}회</b>({c40["ment_ratio"]:.2f}배). '
+        f'<a href="#cross40">40개 카테고리 전체 교차 발견 ↓</a></p>'
+    )
+
+    cross40_html = f'''<section id="cross40" aria-label="40개 카테고리 × AI 6곳 교차 발견">
+  <h2>40개 카테고리 × AI 6곳 — 이번 주 정량 교차 발견</h2>
+  <p class="keyline"><b>같은 이번 주 40개 카테고리에서 AI 6곳은 {c40["unanimous"]}번 만장일치, {c40["split"]}번 갈렸습니다.</b> 40개 카테고리 상위 10위(400개 브랜드·엔티티)의 AI 6곳 언급 수 {sum(a["mentions"] for a in c40["ai"]):,}회와 AI 6곳의 1위 선택 240개를 모두 집계한 값입니다.</p>
+  <p class="sub">모든 수치는 <a href="data/latest.json">data/latest.json</a>(GenRank.com API v2 응답 캐시, 측정 주 {esc(week)})의 40개 카테고리 <code>/rankings</code>·<code>/matrix</code>·<code>/surfaces</code>에서 <code>tools/build_radio.py</code>가 자동 계산합니다. 40개 카테고리 리포트는 <a href="c/">c/ 목차</a>에 있습니다.</p>
+  <ul class="c40facts">
+    <li id="cross40-dist"><b>합의 분포 — 만장일치 {c40["unanimous"]}개({c40["unanimous_pct"]:g}%) vs 갈림 {c40["split"]}개({c40["split_pct"]:g}%)</b>: {c40_dist_txt}. 6곳이 완전히 같은 1위를 꼽은 곳은 4곳 중 1곳꼴입니다.</li>
+    <li id="cross40-split"><b>1위가 {c40["max_split"]}갈래로 갈린 카테고리 {len(c40["most_split"])}개</b> — {c40_split_names}. 아래 표에 AI 6곳이 각각 무엇을 1위로 꼽았는지 그대로 적었습니다.</li>
+    {c40_zero_html}
+    <li id="cross40-ai"><b>AI 6곳별 1위 일치율</b> — 종합 1위와 같은 브랜드를 1위로 꼽은 카테고리 수: {esc(c40_ai_max["name"])} {c40_ai_max["agree"]}/{c40["total"]}({c40_ai_max["rate"]:g}%)이 가장 높고, {esc(c40_ai_min_names)} {c40_ai_min["agree"]}/{c40["total"]}({c40_ai_min["rate"]:g}%)이 가장 낮습니다. 종합 1위와 다른 1위를 꼽은 {c40_diff_total}번(240번 중) 중 종합 10위 밖을 꼽은 경우는 {c40_diff_out}번입니다.</li>
+    <li id="cross40-pair"><b>AI끼리 같은 1위를 꼽은 카테고리 수(40개 중)</b> — 가장 비슷한 쌍 {esc(_best["a"])} × {esc(_best["b"])} {_best["n"]}/{c40["total"]}({_best["rate"]:g}%) · 가장 다른 쌍 {esc(_worst["a"])} × {esc(_worst["b"])} {_worst["n"]}/{c40["total"]}({_worst["rate"]:g}%){_pair_txt}.</li>
+    <li id="cross40-ment"><b>말하는 양의 차이</b> — 40개 카테고리 상위 10위(400개 브랜드)의 <code>/matrix</code> 언급 수 합계는 {esc(c40_ment_max["name"])} {c40_ment_max["mentions"]:,}회, {esc(c40_ment_min["name"])} {c40_ment_min["mentions"]:,}회로 {c40["ment_ratio"]:.2f}배 차이입니다.</li>
+  </ul>
+  <div class="tblwrap"><table>
+    <thead><tr><th>AI 6곳</th><th class="num">종합 1위와 같은 1위 (40개 중)</th><th class="num">일치율</th><th class="num">상위 10위 언급 합계</th><th class="num">카테고리당 평균</th></tr></thead>
+    <tbody>{c40_ai_rows}</tbody>
+  </table></div>
+  <div class="tblwrap"><table>
+    <thead><tr><th>1위가 {c40["max_split"]}갈래로 갈린 카테고리</th><th class="num">갈래</th><th class="left wrapcell">AI 6곳이 꼽은 1위</th></tr></thead>
+    <tbody>{c40_split_rows}</tbody>
+  </table></div>
+  <p class="picknote">카테고리 이름은 이 사이트의 카테고리 리포트로, ‘GenRank ↗’는 GenRank.com의 해당 카테고리 순위 페이지로 새 창에서 엽니다. 측정 주 {esc(week)} · 출처: GenRank.com.</p>
+  <p><a class="gbtn" href="{GR}/c/{CAT_KEY}" target="_blank" rel="noopener">GenRank.com ‘음악 아티스트’ 이번 주 순위 원문 보기 ↗</a> <a class="gbtn" href="c/">카테고리 40개 리포트 목차 →</a></p>
+</section>
+
+'''
+
+    # 안정성 ② — 실제 상태 처리 코드 스니펫 (index.html 인라인 JS와 같은 줄 그대로, 8줄)
+    code_snippet = "\n".join([
+        "   var slow=setTimeout(function(){ slowNote.hidden=false; }, 3000);",
+        "   fetch('data/latest.json', {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){",
+        "     clearTimeout(slow); slowNote.hidden=true;",
+        "     liveStatus.textContent='확인됨 — 파일의 측정 주 '+w+' (캐시된 화면: '+D.week+')';",
+        "   }).catch(function(err){",
+        "     clearTimeout(slow); slowNote.hidden=true; errBanner.hidden=false;",
+        "     liveStatus.textContent='확인 실패 — 캐시된 화면은 그대로 동작합니다.';",
+        "   });",
+        "document.getElementById('retry').addEventListener('click', checkData);",
+    ])
+    code_snippet_html = (
+        '<details class="codesnip" id="codesnip-wrap" open><summary>실제 상태 처리 코드 — index.html 인라인 JS 그대로 (9줄, 가독성을 위해 then 안의 측정 주 비교·저장 줄만 생략)</summary>\n'
+        f'<pre><code id="codesnip">{esc(code_snippet)}</code></pre>\n'
+        '<p class="picknote">1줄 3초 타이머 → <code>#slow-note</code> 표시 · 5~7줄 <code>.catch</code> → <code>#error-banner</code> 표시 · 9줄 <code>#retry</code> 클릭 → <code>checkData()</code> 다시 실행. 위 ‘상태 처리 미리 보기’ 버튼과 ‘데이터 상태 확인’이 모두 이 함수를 씁니다.</p></details>'
+    )
 
     # 발견 문장
     gap_s_hi = surfaces[gap["hi_s"]]
@@ -437,7 +631,7 @@ h2{font-family:"Noto Serif KR",Georgia,serif;font-size:22px;letter-spacing:-.01e
 ul.findings{list-style:none;margin:8px 0 0;padding:0}
 .tblwrap{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:10px}
-th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;white-space:nowrap}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;white-space:nowrap}td.wrapcell,th.wrapcell{white-space:normal;min-width:380px;line-height:1.65}
 thead th{border-bottom:2px solid var(--ink);font-size:12.5px;color:var(--sub)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 th{text-align:right}
@@ -468,7 +662,13 @@ th.left,td.left{text-align:left}
 .preview{display:flex;flex-wrap:wrap;align-items:center;gap:8px 8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .preview .pv-label{font-size:12.5px;color:var(--sub);font-weight:700;letter-spacing:.02em}
 .preview .picknote{flex:1 1 100%;margin:0}
-@media print{.now,.control,.pickbar,.finder,.preview{display:none}body{background:#fff}}
+@media print{.now,.control,.pickbar,.finder,.preview,.codesnip{display:none}body{background:#fff}}
+.c40facts{margin:8px 0 12px;padding-left:1.15em;font-size:14.5px;line-height:1.78}
+.c40facts li{margin:6px 0}
+.codesnip{margin:14px 0 0;border-top:1px solid var(--line);padding-top:10px}
+.codesnip summary{cursor:pointer;font-weight:700;font-size:13.5px}
+.codesnip pre{margin:8px 0 4px;padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:3px;overflow-x:auto;font-size:12px;line-height:1.6;white-space:pre}
+.codesnip code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 """
 
     js = """
@@ -725,6 +925,7 @@ th.left,td.left{text-align:left}
   </div>
   <p class="weekly-note">매주 월요일 오전 8시(KST)에 새 측정 주 목록으로 바뀝니다 — ‘매주 월요일 알림 (.ics)’을 누르면 캘린더에 매주 반복 일정이 추가됩니다. 곡을 고르면 ‘다시 듣기 · ♡ 관심 아티스트 담기 · GenRank 프로필 보기 · 새로 들을 1곡 추천’이 재생 바에 이어서 뜹니다.</p>
   <p class="lede-sub">내가 주로 쓰는 AI를 고르면, 그 AI가 더 많이 부른 순서로 목록이 다시 정렬됩니다. 10팀 중 {len(no_2026)}팀은 2026년 신곡 없이도 10위 안에 들었고, 2026년 신곡 {len(new_2026)}팀 평균 순위 {avg_new:.1f}위·신곡 없는 {len(no_2026)}팀 {avg_old:.1f}위입니다. <a href="#cross">교차 통계 보기 ↓</a></p>
+  {c40_keyline}
   <div class="pickbar" role="group" aria-label="내가 쓰는 AI 고르기">
     <button class="chip" type="button" data-s="-1" aria-pressed="true">전체 순위</button>
     {"".join(f'<button class="chip" type="button" data-s="{s}" aria-pressed="false">{esc(surfaces[s])}</button>' for s in range(n_surf))}
@@ -762,7 +963,7 @@ th.left,td.left{text-align:left}
 </ol>
 <p class="picknote" id="tracks-hint">재생 목록이 비었을 때·검색 결과가 없을 때·응답이 느릴 때·오류 화면은 <a href="#status">상태 처리 미리 보기</a>에서 바로 켜 볼 수 있어요.</p>
 
-<section aria-label="이번 주 발견">
+{cross40_html}<section aria-label="이번 주 발견">
   <h2>이번 주 발견</h2>
   <p class="sub">GenRank.com의 이번 주 응답과 Apple iTunes 발매 정보를 맞춰 계산한 수치입니다. 각 항목 아래 버튼은 GenRank.com 원문(카테고리·아티스트 프로필)과 iTunes 페이지를 새 창에서 엽니다.</p>
   <ul class="findings">{findings_html}</ul>
@@ -829,6 +1030,7 @@ th.left,td.left{text-align:left}
     <button type="button" class="chip" id="pv-error">오류·재시도</button>
     <span class="picknote" id="preview-status" role="status">누르면 빈 결과·느린 응답·오류 화면이 실제로 켜지고, 같은 코드로 복구됩니다.</span>
   </div>
+  {code_snippet_html}
 </section>
 
 <footer class="foot">

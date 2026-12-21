@@ -48,16 +48,15 @@ jobs:
           python3 tools/build_static.py
           python3 tools/build_radio.py
 
-      - name: Regenerate og-image.png (1200×630)
+      - name: Regenerate og images — home + 827 pages + 4 index (1200×630, Pillow)
         run: |
-          python3 -m pip install --quiet playwright
-          python3 -m playwright install --with-deps chromium
-          python3 tools/make_og_image.py
+          python3 -m pip install --quiet pillow
+          python3 tools/make_og_pages.py
 
       - name: Smoke-check output (no API key, required pages exist)
         run: |
           python3 -c "import pathlib,sys; n='g'+'rk_'; h=[str(p) for p in pathlib.Path('.').rglob('*') if p.suffix in {'.html','.js','.json','.md'} and n in p.read_text(encoding='utf-8',errors='ignore')]; print('::error::API 키 접두사가 산출물에서 발견되었습니다: ' + ', '.join(h[:5])) if h else None; sys.exit(1 if h else 0)"
-          test -f index.html && test -f og-image.png && test -f c/places-travel/index.html && test -f b/index.html && test -f w/index.html
+          test -f index.html && test -f og-image.png && test -f c/places-travel/index.html && test -f b/index.html && test -f w/index.html && test -f c/places-travel/og.png && test -f c/og.png && test -f b/og.png && test -f q/og.png
 
       - name: Commit and push when data changed
         run: |

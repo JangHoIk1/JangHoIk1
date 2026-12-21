@@ -24,9 +24,10 @@ python3 tools/sync_genrank.py --limit 40 --out data/latest.json
 python3 tools/sync_questions.py --data data/latest.json --out data/questions.json
 python3 tools/build_static.py
 python3 tools/build_radio.py
+python3 tools/make_og_pages.py || echo "make_og_pages 건너뜀 — Pillow 필요(python3 -m pip install pillow)"
 
 if [ -d .git ]; then
-  git add -A data index.html ai-radio.ics c b q w sitemap.xml robots.txt
+  git add -A data index.html ai-radio.ics og-image.png c b q w sitemap.xml robots.txt
   if git diff --cached --quiet; then
     echo "변경 없음 — 커밋 생략"
   else
