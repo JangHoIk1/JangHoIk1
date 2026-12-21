@@ -232,13 +232,33 @@ def main() -> int:
     # 발견 문장
     gap_s_hi = surfaces[gap["hi_s"]]
     gap_s_lo = surfaces[gap["lo_s"]]
+
+    # iTunes 최신 발매일 × GenRank 순위 — iTunes를 엮어야만 알 수 있는 사실
+    latest_rel = {}
+    for a in artists:
+        tr = sorted([t for t in a["tracks"] if t.get("releaseDate")], key=lambda t: t["releaseDate"], reverse=True)
+        if tr:
+            latest_rel[a["name"]] = tr[0]
+    no_2026 = [a for a in artists if a["name"] in latest_rel and latest_rel[a["name"]]["releaseDate"][:4] < "2026"]
+    newest = max((a for a in artists if a["name"] in latest_rel), key=lambda a: latest_rel[a["name"]]["releaseDate"])
+
+    def _rel(name: str) -> str:
+        t = latest_rel.get(name) or {}
+        return f'{t.get("releaseDate", "")[:10]} · {t.get("trackName", "")}'
+
+    no_2026_text = " · ".join(f'{a["name"]}({_rel(a["name"])})' for a in no_2026)
     findings = [
-        ("01", "4주 내내 1위, 6곳 모두 이번 주 최다 언급",
+        ("01", f'AI가 가장 많이 부른 10팀 중 {len(no_2026)}팀은 2026년 신곡이 없습니다',
+         f'GenRank.com 이번 주 순위와 Apple iTunes의 가수별 최신 발매일을 맞춰 보니, 상위 10팀 중 2026년에 새 노래를 낸 팀은 {10 - len(no_2026)}팀이고 '
+         f'{len(no_2026)}팀은 2026년 신곡 없이도 10위 안에 들었습니다: {no_2026_text}. '
+         f'가장 최근 발매는 {newest["name"]}({_rel(newest["name"])})입니다. 아래 ‘iTunes 최신 발매일’ 표에서 곡 링크를 확인할 수 있습니다.',
+         (latest_rel.get(no_2026[0]["name"]) or {}).get("trackViewUrl") or f'{GR}/e/{esc(no_2026[0]["slug"])}'),
+        ("02", "4주 내내 1위, 6곳 모두 이번 주 최다 언급",
          f'{top["name"]}은(는) 최근 4주 1위를 한 번도 내주지 않았고, 이번 주 6곳의 언급 수는 '
          + "·".join(str(top["mentions"][s]) for s in range(n_surf))
          + f'회로 6곳 모두에서 1위입니다. 2위 {artists[1]["name"]}와 점수 차 {top["score"] - artists[1]["score"]:.1f}점.',
          f'{GR}/e/{esc(top["slug"])}'),
-        ("02", f'{gap_artist["name"]}, AI마다 순위가 {gap["hi"]}위↔{gap["lo"]}위',
+        ("03", f'{gap_artist["name"]}, AI마다 순위가 {gap["hi"]}위↔{gap["lo"]}위',
          f'같은 {gap_artist["name"]}인데 {gap_s_hi}에서는 언급 {gap_artist["mentions"][gap["hi_s"]]}회로 {gap["hi"]}위, '
          f'{gap_s_lo}에서는 {gap_artist["mentions"][gap["lo_s"]]}회로 {gap["lo"]}위입니다. '
          f'네이버 AI 두 곳(브리핑·AI탭)은 상위 5위 안에 한국 가수를 {kr_top5[1]}·{kr_top5[5]}팀 넣었고, GPT-6 Luna는 {kr_top5[0]}팀입니다.',
@@ -246,17 +266,25 @@ def main() -> int:
     ]
     if riser:
         k3 = f'{riser["name"]}: ' + " → ".join(f"{r}위" for r in riser["ranks"])
-        findings.append(("03", f'{riser["name"]}, 4주 사이 {riser["ranks"][0]}위에서 {riser["ranks"][-1]}위로', k3, f'{GR}/e/{esc(next((a["slug"] for a in artists if a["name"] == riser["name"]), ""))}'))
+        findings.append(("04", f'{riser["name"]}, 4주 사이 {riser["ranks"][0]}위에서 {riser["ranks"][-1]}위로', k3, f'{GR}/e/{esc(next((a["slug"] for a in artists if a["name"] == riser["name"]), ""))}'))
     if movers:
         m = movers[0]
-        findings.append(("04", f'{m["name"]}, 지난주 {m["prev"]}위에서 이번 주 {m["rank"]}위',
+        findings.append(("05", f'{m["name"]}, 지난주 {m["prev"]}위에서 이번 주 {m["rank"]}위',
                          f'이번 주 1~10위 중 지난주보다 3계단 이상 오른 팀은 {m["name"]} 한 팀입니다. '
                          f'다음 측정은 {fmt_week(next_week)}입니다.', f'{GR}/e/{esc(m["slug"])}'))
     findings_html = "".join(
         f'<li class="find"><span class="f-no">{n}</span><div><h3>{esc(t)}</h3><p>{esc(d)}</p>'
-        f'<a href="{esc(u)}" class="f-src">GenRank.com에서 보기 ↗</a></div></li>'
+        f'<a href="{esc(u)}" class="f-src">근거 보기 ↗</a></div></li>'
         for n, t, d, u in findings
     )
+    rel_rows = ""
+    for a in artists:
+        t = latest_rel.get(a["name"]) or {}
+        y = (t.get("releaseDate") or "")[:4]
+        mark = '<span class="up">2026 신곡</span>' if y == "2026" else f'<span class="down">{y}년 최신</span>'
+        rel_rows += (f'<tr><td class="num">{a["rank"]}</td><td><a href="{GR}/e/{esc(a["slug"])}">{esc(a["name"])}</a></td>'
+                     f'<td>{esc(t.get("trackName") or "—")}</td><td class="num">{esc((t.get("releaseDate") or "")[:10])}</td>'
+                     f'<td>{mark}</td><td><a href="{esc(t.get("trackViewUrl") or "#")}">iTunes ↗</a></td></tr>')
 
     js_data = json.dumps({
         "surfaces": surfaces,
@@ -342,7 +370,15 @@ th:first-child{text-align:left}
  .a-src{margin-left:0;width:100%}
  th,td{padding:7px 6px}
 }
-@media print{.now,.control,.pickbar{display:none}body{background:#fff}}
+.finder{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}
+.finder input{flex:1 1 240px;max-width:420px;min-height:44px;padding:9px 12px;border:1.5px solid var(--ink);border-radius:3px;background:#fffdf7;color:var(--ink);font:inherit;font-size:15px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.notice{background:#fff3cd;border:1px solid #b58a00;padding:10px 12px;margin:10px 0;font-size:14px}
+.notice.error{background:#fbe4e2;border-color:var(--red)}
+.linkbtn{background:none;border:none;padding:0;color:var(--blue);text-decoration:underline;font:inherit;cursor:pointer}
+.livecheck{margin-top:34px}
+.livecheck code{background:var(--soft);padding:1px 4px}
+@media print{.now,.control,.pickbar,.finder{display:none}body{background:#fff}}
 """
 
     js = """
@@ -358,7 +394,7 @@ th:first-child{text-align:left}
  function buildOrder(){
    var items=[];
    var li=[].slice.call(tracksEl.querySelectorAll('.artist'));
-   li.forEach(function(el){ el.classList.remove('is-hidden'); if(el.querySelector('.a-check').checked){ el.querySelectorAll('.tr-play').forEach(function(a){ items.push({url:a.dataset.preview,title:a.dataset.title,artist:a.dataset.artist,el:a}); }); } });
+   li.forEach(function(el){ if(el.classList.contains('is-hidden')) return; if(el.querySelector('.a-check').checked){ el.querySelectorAll('.tr-play').forEach(function(a){ items.push({url:a.dataset.preview,title:a.dataset.title,artist:a.dataset.artist,el:a}); }); } });
    order=items;
  }
  function mark(a){
@@ -412,6 +448,57 @@ th:first-child{text-align:left}
    function fallback(){ var ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); ok();}catch(e){} document.body.removeChild(ta); }
  });
  buildOrder();
+ // 가수·노래 검색 — 빈 결과 안내와 검색어 지우기(상태 값)
+ var q=document.getElementById('q'), qclear=document.getElementById('qclear'), qnote=document.getElementById('qnote');
+ var emptySearch=document.getElementById('empty-search'), emptyList=document.getElementById('empty-list');
+ function applyFilter(){
+   var term=(q.value||'').trim().toLowerCase();
+   var shown=0;
+   [].slice.call(tracksEl.querySelectorAll('.artist')).forEach(function(el){
+     var hay=el.innerText.toLowerCase();
+     var ok=!term||hay.indexOf(term)>=0;
+     el.classList.toggle('is-hidden', !ok);
+     if(ok) shown++;
+   });
+   qclear.hidden=!term;
+   if(term && shown===0){ emptySearch.hidden=false; emptySearch.innerHTML=esc(term)+'와 맞는 가수·노래가 없습니다. <button type="button" class="linkbtn" id="qz">검색어 지우기</button>를 누르면 10팀 20곡이 돌아옵니다.'; }
+   else { emptySearch.hidden=true; emptySearch.innerHTML=''; }
+   qnote.textContent=term ? (shown+'팀 찾음') : '';
+   buildOrder();
+   updateEmptyList();
+ }
+ function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+ function updateEmptyList(){
+   var any=[].slice.call(tracksEl.querySelectorAll('.artist')).some(function(el){ return !el.classList.contains('is-hidden') && el.querySelector('.a-check').checked; });
+   emptyList.hidden = any || !!((q.value||'').trim());
+ }
+ q.addEventListener('input', applyFilter);
+ qclear.addEventListener('click', function(){ q.value=''; applyFilter(); q.focus(); });
+ emptySearch.addEventListener('click', function(e){ if(e.target && e.target.id==='qz'){ q.value=''; applyFilter(); q.focus(); } });
+ tracksEl.addEventListener('change', function(e){ if(e.target && e.target.classList.contains('a-check')){ buildOrder(); updateEmptyList(); } });
+ document.getElementById('selectall').addEventListener('click', function(){ [].slice.call(tracksEl.querySelectorAll('.a-check')).forEach(function(c){ c.checked=true; }); buildOrder(); updateEmptyList(); });
+ // 데이터 상태 확인 — 3초 느린 응답 안내 · 오류 배너 + 다시 불러오기
+ var recheck=document.getElementById('recheck'), liveStatus=document.getElementById('live-status'), slowNote=document.getElementById('slow-note'), errBanner=document.getElementById('error-banner'), weekNote=document.getElementById('week-note');
+ function checkData(){
+   slowNote.hidden=true; errBanner.hidden=true; weekNote.hidden=true;
+   liveStatus.textContent='data/latest.json 확인 중…';
+   var slow=setTimeout(function(){ slowNote.hidden=false; }, 3000);
+   fetch('data/latest.json', {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){
+     clearTimeout(slow); slowNote.hidden=true;
+     var w=(j.meta && j.meta.week_start) || '';
+     liveStatus.textContent='확인됨 — 파일의 측정 주 '+w+' (캐시된 화면: '+D.week+')';
+     weekNote.hidden=false;
+     if(w && w!==D.week){ weekNote.textContent='새 측정 주('+w+')가 나왔습니다 — 주간 워크플로우가 다시 빌드하면 이 화면이 새 주 플레이리스트로 바뀝니다.'; }
+     else { weekNote.textContent='파일의 측정 주가 화면('+D.week+')과 같습니다. 다음 측정 주는 2026-12-27입니다.'; }
+   }).catch(function(err){
+     clearTimeout(slow); slowNote.hidden=true; errBanner.hidden=false;
+     liveStatus.textContent='확인 실패 — 캐시된 화면은 그대로 동작합니다.';
+   });
+ }
+ recheck.addEventListener('click', checkData);
+ document.getElementById('retry').addEventListener('click', checkData);
+ buildOrder();
+ updateEmptyList();
 })();
 """.replace("__DATA__", js_data)
 
@@ -444,7 +531,13 @@ th:first-child{text-align:left}
 <section class="hero" aria-label="소개">
   <p class="kicker">GenRank.com 주간 측정 {esc(week)} · 음악 아티스트 1~10위 · 6개 AI 언급 수</p>
   <h1>이번 주 AI 6곳이 가장 많이 부른 가수 10팀</h1>
-  <p class="lede">GenRank.com은 매주 6개 AI 서비스에 같은 질문을 하고 답변에 나온 이름을 세어 순위를 냅니다. 이번 주 ‘음악 아티스트’ 1~10위 팀의 노래를 Apple iTunes 30초 미리듣기로 이어 붙였습니다. 내가 주로 쓰는 AI를 고르면, 그 AI가 더 많이 부른 순서로 다시 정렬됩니다.</p>
+  <p class="lede">GenRank.com은 매주 6개 AI 서비스에 같은 질문을 하고 답변에 나온 이름을 세어 순위를 냅니다. 이번 주 ‘음악 아티스트’ 1~10위 팀의 노래를 Apple iTunes 30초 미리듣기로 이어 붙였습니다. 내가 주로 쓰는 AI를 고르면, 그 AI가 더 많이 부른 순서로 다시 정렬됩니다. 10팀 중 {len(no_2026)}팀은 2026년 신곡 없이도 10위 안에 들었습니다.</p>
+  <div class="finder">
+    <label class="sr" for="q">가수·노래 찾기</label>
+    <input id="q" type="search" placeholder="가수·노래 찾기 (예: 아이유, JUMP)" autocomplete="off">
+    <button class="chip" type="button" id="qclear" hidden>검색어 지우기</button>
+    <span class="picknote" id="qnote" role="status"></span>
+  </div>
   <div class="control">
     <button class="btn" id="all" type="button">▶ 20곡 이어 듣기</button>
     <button class="btn ghost" id="ics" type="button">캘린더에 매주 월요일 추가 (.ics)</button>
@@ -470,11 +563,22 @@ th:first-child{text-align:left}
 <ol id="tracks" aria-label="이번 주 AI 라디오 트랙 목록">
 {artist_items}
 </ol>
+<p id="empty-search" class="notice" role="status" hidden></p>
+<p id="empty-list" class="notice" role="status" hidden>고른 가수가 없어 재생 목록이 비어 있습니다. 가수 옆 체크를 다시 켜거나 <button type="button" id="selectall" class="linkbtn">전체 선택</button>을 누르세요.</p>
 
 <section aria-label="이번 주 발견">
   <h2>이번 주 발견</h2>
-  <p class="sub">GenRank.com의 이번 주 응답에서 바로 계산한 수치입니다. 카테고리 원문과 브랜드(아티스트) 원문으로 이어지는 링크를 붙였습니다.</p>
+  <p class="sub">GenRank.com의 이번 주 응답과 Apple iTunes 발매 정보를 맞춰 계산한 수치입니다. 각 항목의 ‘근거 보기’로 원문을 확인할 수 있습니다.</p>
   <ul class="findings">{findings_html}</ul>
+</section>
+
+<section aria-label="iTunes 최신 발매일">
+  <h2>10팀의 iTunes 최신 발매일</h2>
+  <p class="sub">Apple iTunes Search API에서 가수별 최신 발매 곡을 확인한 값입니다(수집일 {esc((playlist.get("generated_at") or "")[:10])}). 최신 발매일이 2026년 이전인 팀이 {len(no_2026)}팀입니다.</p>
+  <div class="tblwrap"><table>
+    <thead><tr><th>순위</th><th>아티스트</th><th>최신 곡</th><th>발매일</th><th>연도</th><th>근거</th></tr></thead>
+    <tbody>{rel_rows}</tbody>
+  </table></div>
 </section>
 
 <section aria-label="최근 4주 흐름">
@@ -502,6 +606,15 @@ th:first-child{text-align:left}
     <thead><tr><th>순위</th><th>아티스트</th>{head_surfs}<th>합계</th></tr></thead>
     <tbody>{mention_rows_html}</tbody>
   </table></div>
+</section>
+
+<section class="livecheck" aria-label="데이터 상태">
+  <h2>이번 주 데이터 상태</h2>
+  <p class="sub">‘데이터 상태 확인’을 누르면 캐시 파일 <code>data/latest.json</code>을 지금 다시 읽어 새 측정 주가 나왔는지 확인합니다. 3초 넘게 걸리면 느린 응답 안내, 실패하면 오류 배너와 ‘다시 불러오기’ 버튼이 나오고, 화면의 캐시된 목록은 그대로 유지됩니다.</p>
+  <p><button class="btn ghost" id="recheck" type="button">데이터 상태 확인</button> <span id="live-status" class="picknote" role="status">캐시된 측정 주: {esc(week)}</span></p>
+  <p id="slow-note" class="notice" role="status" hidden>응답이 3초 넘게 걸립니다 — data/latest.json을 다시 읽는 중입니다…</p>
+  <div id="error-banner" class="notice error" role="alert" hidden>데이터를 다시 불러오지 못했습니다(네트워크 오류·파일 없음). 위 재생 목록은 캐시된 값으로 그대로 재생됩니다. <button type="button" id="retry" class="linkbtn">다시 불러오기</button></div>
+  <p id="week-note" class="notice" role="status" hidden></p>
 </section>
 
 <footer class="foot">
