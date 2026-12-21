@@ -48,7 +48,7 @@ python3 tools/build_static.py
 | 최근 4주 순위 흐름 | `GET /categories/{key}/history?language=ko&weeks=4&top=3` |
 | 카테고리 질문 목록 | `GET /categories/{key}/questions?language=ko&limit=200` |
 
-- 실제 동기화: `tools/sync_genrank.py` 126회 호출(3.2초 간격, 429/503 `Retry-After` 재시도) + `tools/sync_questions.py` 40회. API 키는 환경변수 `GENRANK_API_KEY`로만 받고 저장소·화면·로그에 0건(`grk_` 접두사 검색 0).
+- 실제 동기화: `tools/sync_genrank.py` 126회 호출(3.2초 간격, 429/503 `Retry-After` 재시도) + `tools/sync_questions.py` 40회. API 키는 환경변수 `GENRANK_API_KEY`로만 받고 저장소·화면·로그에 0건(키 접두사 문자열 검색 0).
 - GenRank.com 공개 페이지 URL 패턴(브라우저 확인): 카테고리 `https://www.genrank.com/ko-kr/c/{key}` · 브랜드 `https://www.genrank.com/ko-kr/e/{slug}` · 질문 `https://www.genrank.com/ko-kr/q/{slug}` — 홈 40/40 카테고리, 카테고리 리포트의 AI 6곳 1위·상위 10위 브랜드, 브랜드 리포트, 질문마다 직접 링크.
 
 ### 상태 처리 — 코드 위치 · 스크린샷 · Playwright 검증 결과
@@ -66,7 +66,7 @@ python3 tools/build_static.py
 | 모바일 375px | 표는 `.table-scroll` 안에서만 가로 스크롤, 인덱스 접힘 → 페이지 넘침 0 | `assets/styles.css` `@media (max-width: 520px)` | [mobile-home-375.png](hanmoksori/docs/mobile-home-375.png) 등 5장 |
 
 - **Playwright 점검 스크립트** `verify/verify_site.py` — 로컬 하위 경로 서버(`/JangHoIk1/hanmoksori/`) **141/141 통과**, 배포 URL <https://janghoik1.github.io/JangHoIk1/hanmoksori/>도 같은 141개 항목 전부 통과(`evidence/verification/verify_local.json`, `verify_deployed.json`).
-- 범위: 정적 HTML 원문(og:image 1200×630·twitter:image·og:url·canonical·40행·40 GenRank 링크·grk_ 0), 40개 카테고리 페이지 전수(고유 title·og:url·GenRank 링크·API 대조표), 브랜드 387·질문 400 페이지(로컬 전수), 데스크톱 검색·정렬·CSV 41줄·마크다운 복사·checkStale, 카테고리 3/6·AI 6행·가중치 25·396.72·질문 10개·API 대조표(`396.7174`, `[21, 19, 22, 20, 21, 15]`)·CSV 11줄, 브랜드 요약·관심 브랜드 localStorage·복사, 브랜드 역검색 387행, 관심 브랜드 보드(요약·마크다운·CSV 3줄·삭제·유지·빈 목록), 질문 페이지, JS 꺼짐(홈·카테고리·브랜드), 오류 상태+재시도 회복, 3초 느린 응답, 375px 모바일 5화면 가로 넘침 0, 콘솔/페이지 오류 0.
+- 범위: 정적 HTML 원문(og:image 1200×630·twitter:image·og:url·canonical·40행·40 GenRank 링크·API 키 접두사 0건), 40개 카테고리 페이지 전수(고유 title·og:url·GenRank 링크·API 대조표), 브랜드 387·질문 400 페이지(로컬 전수), 데스크톱 검색·정렬·CSV 41줄·마크다운 복사·checkStale, 카테고리 3/6·AI 6행·가중치 25·396.72·질문 10개·API 대조표(`396.7174`, `[21, 19, 22, 20, 21, 15]`)·CSV 11줄, 브랜드 요약·관심 브랜드 localStorage·복사, 브랜드 역검색 387행, 관심 브랜드 보드(요약·마크다운·CSV 3줄·삭제·유지·빈 목록), 질문 페이지, JS 꺼짐(홈·카테고리·브랜드), 오류 상태+재시도 회복, 3초 느린 응답, 375px 모바일 5화면 가로 넘침 0, 콘솔/페이지 오류 0.
 
 ### 5차 보완 요약 (새 80점 기준 8항목)
 
