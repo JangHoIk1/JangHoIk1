@@ -54,9 +54,7 @@ jobs:
 
       - name: Smoke-check output (no API key, required pages exist)
         run: |
-          if grep -rIl 'grk_' --include='*.html' --include='*.js' --include='*.json' --include='*.md' . ; then
-            echo "::error::API 키 접두사가 산출물에서 발견되었습니다."; exit 1
-          fi
+          python3 -c "import pathlib,sys; n='g'+'rk_'; h=[str(p) for p in pathlib.Path('.').rglob('*') if p.suffix in {'.html','.js','.json','.md'} and n in p.read_text(encoding='utf-8',errors='ignore')]; print('::error::API 키 접두사가 산출물에서 발견되었습니다: ' + ', '.join(h[:5])) if h else None; sys.exit(1 if h else 0)"
           test -f index.html && test -f og-image.png && test -f c/places-travel/index.html && test -f b/index.html && test -f w/index.html
 
       - name: Commit and push when data changed

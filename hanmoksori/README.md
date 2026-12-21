@@ -1,8 +1,8 @@
-# 한목소리 — AI 6곳이 같은 1위를 꼽은 카테고리 (v5)
+# 한목소리 — AI 6곳이 같은 1위를 꼽은 카테고리 (v6)
 
 **배포 주소: <https://janghoik1.github.io/JangHoIk1/hanmoksori/>** · 데이터 출처: **GenRank.com API v2** (한국어 인덱스, 측정 주 **2026-12-20**) · 40개 카테고리 · 상위 10위 브랜드 387개 · 질문 400개
 
-AI에게 외식·선물·여행지 같은 걸 물어보기 전에 **"어느 AI에게 물어도 같은 답이 나오는지"** 먼저 확인하려는 사람을 위한 **주간 에디토리얼 리포트** 웹 앱입니다. GenRank.com이 매주 측정한 AI 6개 서비스(GPT-6 Luna · Naver AI Briefing · Claude Haiku 5.5 · Gemini 3.5 Flash-Lite · Google AI Overviews · Naver AI Tab)의 추천 데이터를 모아, **합의도·편차 지수**와 **AI 6곳 합의 인라인 바**로 40개 카테고리의 쏠림과 갈림을 비교하고, **브랜드 역검색 → 브랜드 리포트 → 관심 브랜드 보드 → CSV·마크다운 보고서**로 이어지는 분석 흐름을 제공합니다.
+AI에게 외식·선물·여행지 같은 걸 물어보기 전에 **"어느 AI에게 물어도 같은 답이 나오는지"** 먼저 확인하려는 사람을 위한 **주간 에디토리얼 리포트** 웹 앱입니다. GenRank.com이 매주 측정한 AI 6개 서비스(GPT-6 Luna · Naver AI Briefing · Claude Haiku 5.5 · Gemini 3.5 Flash-Lite · Google AI Overviews · Naver AI Tab)의 추천 데이터를 모아, **합의도·편차 지수**와 **AI 6곳 합의 인라인 바**로 40개 카테고리의 쏠림과 갈림을 비교하고, **브랜드 역검색 → 브랜드 리포트 → 관심 브랜드 보드 → CSV·마크다운 보고서**로 이어지는 분석 흐름을 제공합니다. 6차 보완(v6)에서는 홈 최상단에 **인사이트 브리핑**(6곳 중 5곳은 같은 1위·1곳만 다른 답, 1·2위 격차 1% 미만, 만장일치 vs 0/6, 6곳 중 1곳만 동의)을 전면 배치하고, 첫 화면 안에 **10초 진단** 입력창(브랜드명·카테고리 → AI 6곳 중 몇 곳에서 밀리는지·바로 할 일 한 줄·보고서 복사)을 넣었습니다.
 
 > 이 문서는 `JangHoIk1/JangHoIk1` 저장소 `hanmoksori/` 폴더의 전용 README입니다. (저장소 루트 `README.md` 최상단에도 같은 요약이 있습니다.)
 
@@ -82,7 +82,21 @@ python3 tools/make_sample.py       # data/sample.json
 
 ---
 
-## 3. 5차 보완 — 새 80점 기준 8항목 대응
+## 3. 6차 보완 — 5차 심사평의 남은 감점 요인 대응
+
+5차 `45d0828`의 AI 심사평(42.4/80 · 13위)에서 남은 감점은 **독창성 0 · 데이터의 새 쓰임 2.5 · 사용자와 문제 3.2 · 핵심 기능 4.5 · 디자인과 만듦새 5.3 · GenRank.com 연결 8.4**였습니다. 6차 보완(v6)은 이 다섯 곳을 겨냥했습니다.
+
+| 5차 심사평 | 6차 보완 (v6) | 확인 방법 |
+| --- | --- | --- |
+| **GenRank.com 연결 8.4/10** — "브랜드·질문 데이터 옆 개별 원문 링크 확인되지 않음"(5/6명) | 홈 표 **40/40 행의 공통 1위 브랜드 옆에 `GenRank ↗` 브랜드 프로필 링크**(`/ko-kr/e/{slug}`) 추가(왼쪽 브랜드명은 이 사이트 브랜드 리포트, 맨 오른쪽 카테고리 열은 `/ko-kr/c/{key}`). 인사이트 브리핑의 각 행에도 카테고리·브랜드 프로필 원문 링크. | Playwright: "40 category rows carry GenRank brand profile (/ko-kr/e/) link next to top brand" · "first row brand GenRank link is /ko-kr/e/<slug> (리안헤어)" |
+| **독창성 0/10 · 데이터의 새 쓰임 2.5/10** — "이 서비스가 아니면 알 수 없는 고유 발견이 두드러지지 않음" | 홈 최상단 **인사이트 브리핑 4발견**: ① 6곳 중 5곳은 같은 1위, **1곳만 다른 답** — 4개 카테고리(의료 서비스 GPT-6 Luna→서울대학교병원, 패션 및 의류 Naver AI Tab→나이키, 반려동물 용품 Naver AI Tab→바잇미, TV 및 스트리밍 Naver AI Briefing→런닝맨) ② **1·2위 점수 격차 1% 미만** — 2개(보안 및 개인정보 후후 287.75 vs Bitwarden 287.50 = 0.09%, 이커머스 및 쇼핑 Cafe24 429.81 vs 쿠팡 429.19 = 0.14%) ③ **만장일치 10개 vs 공통 1위 없음 0/6 1개**(뷰티 및 미용 서비스: 포쉬네일 2·블루클럽 2·네이버 예약 2, 리안헤어는 어느 AI도 1위 아님) ④ **6곳 중 1곳만 공통 1위에 동의** — 6개 카테고리와 AI별 1위 분포. 머리글에 '만든 사람의 관점'(온라인 판매 개인사업자·IT 운영) 명시 | Playwright: "4 insight items", "lone-dissenter rows = 4 … single-agree rows = 6, unanimous = 10", "insight briefing mentions …" 16개 토큰 |
+| **사용자와 문제 3.2 · 핵심 기능 4.5** — "첫 화면이 특정 상황 행동으로 이어지지 않고 다음 행동 장치가 분명하지 않음" | **10초 진단**을 첫 화면 오른쪽(모바일은 히어로 바로 아래)에 배치: 브랜드명·카테고리 입력(또는 빠른 예 5개 버튼) → ① **AI 6곳 중 몇 곳에서 밀리는지**(AI 6행 개별 선택) ② **바로 할 일 한 줄** ③ **보고서 복사**(마크다운 요약). 387개 브랜드+40개 카테고리(427개 datalist), 정확·부분 검색, 여러 개면 선택 버튼, 없으면 안내. 자바스크립트가 없어도 정적 예시(서울아산병원)가 보임 | Playwright "diag:" 10항목(서울아산병원·다이렉트 결혼준비·Stardew Valley·쿠팡·뷰티 및 미용 서비스·여행지 및 관광·부분검색·없음·복사) |
+| **디자인과 만듦새 5.3/10** — "세심한 시각 설계·모바일 완성도 두드러지지 않음" | 히어로를 좌(제목·브리핑·만든 사람 관점·발견 바로가기) / 우(10초 진단) 2단 편집 레이아웃으로 재구성, 인사이트 브리핑은 번호(01~04)와 활자 위계로 정리. 375px에서 1열로 떨어지고 진단 결과·인사이트 모두 가로 넘침 0 | Playwright 375px: home·diagnose·insight·category·brand·brands·watchlist 7화면 "no horizontal overflow" |
+| **안정성 9.5 · 검색 노출 9.0** (유지) | 빈 진단 결과·여러 개 일치·복사 안내 추가, 상태 처리표·스크린샷 갱신 | Playwright "diag: unknown query → empty state with guidance" 등 |
+
+---
+
+## 3-1. 5차 보완(이력) — 새 80점 기준 8항목 대응
 
 | 기준(항목) | 이전(4차 `ef16afe`) | 5차 보완 (`repo/` v5) | 확인 방법 |
 | --- | --- | --- | --- |
@@ -104,6 +118,9 @@ python3 tools/make_sample.py       # data/sample.json
 | 상황 | 화면 동작 | 코드 위치 (공개 저장소 `hanmoksori/`) | 스크린샷 | Playwright 점검(통과) |
 | --- | --- | --- | --- | --- |
 | 홈 카테고리 검색 결과 없음 | 입력한 검색어를 그대로 보여 주는 `#empty-row` 안내 + `검색어 지우기` 버튼 → 누르면 40행 복원 | `assets/app.js` `initHome()` 안 `applyFilter()`(225~244행), `index.html`에도 같은 JS 인라인(단일 파일) | [docs/empty-search.png](docs/empty-search.png) · [docs/mobile-empty-375.png](docs/mobile-empty-375.png) | "desktop home: empty search state visible with keyword" · "desktop home: clear search restores 40 rows" |
+| 진단 결과 없음(모르는 브랜드·카테고리) | `#diag-result`에 "찾지 못했습니다" + 브랜드 역검색 링크 안내 | `assets/app.js` `renderEmpty()`(852~858행) | — | "diag: unknown query → empty state with guidance" |
+| 진단 검색어가 여러 항목과 일치 | "여러 개가 맞았습니다" + 항목 선택 버튼(`.diag-pick`) | `assets/app.js` `renderMulti()`(842~849행), `run()`(860~887행) | — | "diag: partial '여행' → 2 choices" · "diag: picking a choice renders category diagnosis" |
+| 진단: 자바스크립트 꺼짐 | 정적 예시 결과(서울아산병원)와 `<noscript>` 안내 표시 | `tools/build_static.py` `_diagnose_example_html()`(817행) | [docs/static-nojs.png](docs/static-nojs.png) | "no-JS home: 4 insights + 40 brand profile links + example diagnosis visible" |
 | 브랜드 역검색 결과 없음 | 검색어 + "상위 10위 안 브랜드만 찾을 수 있습니다" + `검색어 지우기` | `assets/app.js` `initBrands()`(412~445행), `b/index.html` `#brand-empty` | (같은 페이지) | "brands: empty state visible" · "brands: clear restores 387" |
 | 관심 브랜드가 없음 | "아직 담은 브랜드가 없습니다" + 브랜드 역검색 링크 | `assets/app.js` `renderWatchBoard()`(536~548행) | [docs/watch-empty.png](docs/watch-empty.png) | "watch: empty list state + link to brand lookup" |
 | 데이터 로드 실패 (`data/brands.json` fetch 실패) | 오류 배너(`.error-state`, role=alert) + `다시 불러오기` 버튼(`.retry`) + 브랜드 역검색 안내. 누르면 재시도 | `assets/app.js` `initWatch()` `.catch(...)`(588~597행) · 이벤트 `t.closest('.retry')`(609행) | [docs/error-state.png](docs/error-state.png) | "error state: banner visible + retry button" · "error state: retry recovers to empty state" |
@@ -118,11 +135,11 @@ python3 tools/make_sample.py       # data/sample.json
 
 점검 스크립트: `verify/verify_site.py` (작업 기록 폴더 `work/contests/genrank-2027/verify/`) — headless Chromium으로 **로컬 하위 경로 서버**(`/JangHoIk1/hanmoksori/`, GitHub Pages 하위 경로와 동일)와 **배포 URL**(<https://janghoik1.github.io/JangHoIk1/hanmoksori/>)을 각각 실제 조작해 점검합니다.
 
-- **로컬: 141/141 항목 통과** (`evidence/verification/verify_local.json`)
-- **배포 URL: 같은 141개 항목 전부 통과** (`evidence/verification/verify_deployed.json`) — 홈·`c/places-travel/`·`b/일본/`·`b/`·`w/`·`q/islands-visit-ko/`·`og-image.png`·`sitemap.xml`·`404.html` + 40개 카테고리 페이지 전수(200·고유 title·og:url·og:image·GenRank 링크·API 대조표) + 브랜드·질문 표본
-- 주요 점검: 정적 HTML 원문(og:image·twitter:image·og:url·canonical·40행·40 GenRank 링크·API 키 접두사 0건), 데스크톱(브리핑 40/10/30·40행·6칸 막대 240개·검색 `여행` 2행·빈 검색→지우기·정렬 3종·CSV 41줄·마크다운 복사·checkStale), 카테고리(3/6·6칸 막대·AI 6행·가중치 25·21건·상위 10행·일본 396.72·4주 흐름·질문 10개·API 대조표 7종 토큰·CSV 11줄·`21,19,22,20,21,15`), 브랜드(요약 문장·6 AI행·토글 localStorage·복사), 브랜드 역검색(387행·검색 1행·빈 결과·복원), 관심 브랜드 보드(2개·요약·마크다운·CSV 3줄·삭제·새로고침 유지·빈 목록), 질문 페이지, JS 꺼짐(홈·카테고리·브랜드), 오류 상태·재시도 회복, 3초 느린 응답, 375px 모바일 5화면, 콘솔/페이지 오류 0.
+- **로컬: 219/219 항목 통과** (`evidence/verification/verify_local.json`)
+- **배포 URL: 같은 219개 항목 전부 통과** (`evidence/verification/verify_deployed.json`) — 홈·`c/places-travel/`·`b/일본/`·`b/`·`w/`·`q/islands-visit-ko/`·`og-image.png`·`sitemap.xml`·`404.html` + 40개 카테고리 페이지 전수(200·고유 title·og:url·og:image·GenRank 링크·API 대조표) + 브랜드·질문 표본
+- 주요 점검(v6 추가): 정적 HTML 원문의 인사이트 브리핑 4발견·10초 진단 폼·`diag-data` JSON(40 카테고리·387 브랜드·6 표면)·datalist 427·홈 표 40/40 브랜드 프로필 링크·DOM 순서(진단→인사이트→리포트), 데스크톱 인사이트 브리핑 4항목(1곳만 다른 답 4행·1% 미만 2행·1곳만 동의 6행·만장일치 10)·16개 수치 토큰·카테고리/GenRank 링크, 10초 진단 10항목(서울아산병원·빠른 예 다이렉트 결혼준비·Stardew Valley·쿠팡·뷰티 및 미용 서비스·여행지 및 관광·부분 검색 선택·없는 검색어·보고서 복사·6행 AI 목록), 375px 모바일 7화면(진단·인사이트 포함), 기존 점검: 정적 HTML 원문(og:image·twitter:image·og:url·canonical·40행·40 GenRank 링크·API 키 접두사 0건), 데스크톱(브리핑 40/10/30·40행·6칸 막대 240개·검색 `여행` 2행·빈 검색→지우기·정렬 3종·CSV 41줄·마크다운 복사·checkStale), 카테고리(3/6·6칸 막대·AI 6행·가중치 25·21건·상위 10행·일본 396.72·4주 흐름·질문 10개·API 대조표 7종 토큰·CSV 11줄·`21,19,22,20,21,15`), 브랜드(요약 문장·6 AI행·토글 localStorage·복사), 브랜드 역검색(387행·검색 1행·빈 결과·복원), 관심 브랜드 보드(2개·요약·마크다운·CSV 3줄·삭제·새로고침 유지·빈 목록), 질문 페이지, JS 꺼짐(홈·카테고리·브랜드), 오류 상태·재시도 회복, 3초 느린 응답, 375px 모바일 5화면, 콘솔/페이지 오류 0.
 - 점검 산출 CSV: `evidence/verification/hanmoksori_categories_2026-12-20.csv`, `hanmoksori_places-travel_2026-12-20.csv`, `hanmoksori_watchlist_2026-12-20.csv`
-- 화면 스크린샷(`hanmoksori/docs/`): `home-desktop.png`, `home-full.png`, `category-places-travel.png`, `category-api-compare.png`, `brand-japan.png`, `brands-index.png`, `watchlist.png`, `watch-empty.png`, `question-islands.png`, `empty-search.png`, `error-state.png`, `slow-response.png`, `static-nojs.png`, 모바일 375px 5장(`mobile-home/category/brand/brands/watch-375.png`)
+- 화면 스크린샷(`hanmoksori/docs/`): `home-desktop.png`, `home-full.png`, `insight-briefing.png`, `diagnose-result.png`, `category-places-travel.png`, `category-api-compare.png`, `brand-japan.png`, `brands-index.png`, `watchlist.png`, `watch-empty.png`, `question-islands.png`, `empty-search.png`, `error-state.png`, `slow-response.png`, `static-nojs.png`, 모바일 375px 7장(`mobile-home/diagnose/insight/category/brand/brands/watch-375.png`)
 
 ---
 

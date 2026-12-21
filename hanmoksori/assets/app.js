@@ -11,7 +11,7 @@
 
   var page = (document.body && document.body.getAttribute('data-page')) || 'home';
   var WATCH_KEY = 'hanmoksori_watchlist_v1';
-  var state = { brands: null, watch: [], query: '' };
+  var state = { brands: null, watch: [], query: '', diag: null, diagReport: '' };
 
   function esc(value) {
     return String(value == null ? '' : value)
@@ -630,6 +630,287 @@
     load();
   }
 
+  /* ---------------- home: 10초 진단 ---------------- */
+
+  function diagNorm(s) {
+    return String(s == null ? '' : s).toLowerCase().replace(/[\s\u00b7\u30fb\-_'"()\[\]{}.,/]/g, '');
+  }
+
+  function diagNum(v, digits) {
+    if (typeof v !== 'number' || isNaN(v)) return '';
+    return v.toLocaleString('ko-KR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
+
+  function diagDelta(rank, prev) {
+    if (prev === null || prev === undefined || prev === '') return 'NEW';
+    if (Number(prev) === Number(rank)) return '–';
+    if (Number(prev) > Number(rank)) return '▲' + (Number(prev) - Number(rank));
+    return '▼' + (Number(rank) - Number(prev));
+  }
+
+  function diagCounts(tops) {
+    var m = {}, order = [];
+    (tops || []).forEach(function (t) {
+      if (!t) return;
+      if (!m[t]) { m[t] = 0; order.push(t); }
+      m[t] += 1;
+    });
+    order.sort(function (a, b) { return (m[b] - m[a]) || a.localeCompare(b, 'ko'); });
+    return { map: m, list: order };
+  }
+
+  function diagPlain(html) {
+    var d = document.createElement('div');
+    d.innerHTML = html;
+    return d.textContent || '';
+  }
+
+  function initDiagnose() {
+    var form = document.getElementById('diag-form');
+    var input = document.getElementById('diag-input');
+    var result = document.getElementById('diag-result');
+    var dataEl = document.getElementById('diag-data');
+    if (!form || !input || !result || !dataEl) return;
+    var D;
+    try { D = JSON.parse(dataEl.textContent); } catch (e) { return; }
+    if (!D || !D.cats || !D.brands) return;
+    state.diag = D;
+    var surfaces = D.surfaces || [];
+    var brandSlugByNorm = {}, catKeyByNorm = {};
+
+    Object.keys(D.brands).forEach(function (slug) {
+      var n = diagNorm(D.brands[slug].n);
+      if (!brandSlugByNorm[n]) brandSlugByNorm[n] = slug;
+      var sn = diagNorm(slug);
+      if (!brandSlugByNorm[sn]) brandSlugByNorm[sn] = slug;
+    });
+    Object.keys(D.cats).forEach(function (key) {
+      catKeyByNorm[diagNorm(D.cats[key].n)] = key;
+      catKeyByNorm[diagNorm(key)] = key;
+    });
+
+    function brandSlugForName(name) {
+      return brandSlugByNorm[diagNorm(name)] || null;
+    }
+
+    function aiListHtml(c, brandName) {
+      var tops = c.tp || [];
+      var items = tops.map(function (top, i) {
+        var ok = brandName != null ? (top === brandName) : (top === c.cn && (c.a || 0) > 0);
+        var mark = brandName != null ? (ok ? '1위' : '밀림') : (ok ? '공통 1위' : '다른 선택');
+        return '<li class="' + (ok ? 'on' : 'off') + '"><span class="ai-n">' + esc(surfaces[i] || ('AI ' + (i + 1))) +
+          '</span><span class="ai-pick">→ ' + esc(top || '언급 없음') + '</span><span class="ai-mark">' + mark + '</span></li>';
+      }).join('');
+      return '<ul class="diag-ai-list" aria-label="AI 6곳별 1위">' + items + '</ul>';
+    }
+
+    function diagLinksHtml(c, slug) {
+      var out = '<a href="' + c.u + '">‘' + esc(c.n) + '’ 카테고리 리포트 →</a>';
+      if (slug) out += ' · <a href="b/' + encodeURIComponent(slug) + '/">‘' + esc(D.brands[slug].n) + '’ 브랜드 리포트 →</a>';
+      if (slug) out += ' · <a class="ext" href="' + D.genrank + '/ko-kr/e/' + encodeURIComponent(slug) + '" target="_blank" rel="noopener">GenRank.com 브랜드 프로필 ↗</a>';
+      out += ' · <a class="ext" href="' + c.g + '" target="_blank" rel="noopener">GenRank.com 카테고리 ↗</a>';
+      return '<p class="diag-links">' + out + '</p>';
+    }
+
+    function diagFootHtml() {
+      return '<div class="diag-foot"><button type="button" class="btn" id="diag-copy">보고서 복사</button>' +
+        '<span id="diag-status" class="copy-status" role="status"></span></div>';
+    }
+
+    function buildBrand(slug) {
+      var b = D.brands[slug];
+      if (!b) return null;
+      var blocks = [], reports = [], catKeys = [];
+      (b.c || []).forEach(function (entry) {
+        var key = entry[0], rank = entry[1], prev = entry[2], score = entry[3];
+        var c = D.cats[key];
+        if (!c) return;
+        catKeys.push(c.n);
+        var tops = c.tp || [];
+        var agree = 0, dis = [];
+        tops.forEach(function (t, i) {
+          if (t === b.n) agree += 1;
+          else dis.push({ ai: surfaces[i] || ('AI ' + (i + 1)), top: t || '언급 없음' });
+        });
+        var dissentN = 6 - agree;
+        var isCons = (b.n === c.cn);
+        var counts = diagCounts(tops);
+        var other = counts.list.filter(function (t) { return t !== b.n; });
+        var otherTxt = other.map(function (t) { return '‘' + t + '’ ' + counts.map[t] + '곳'; }).join(', ');
+        var disDetail = dis.map(function (x) { return x.ai + ' → ' + x.top; }).join(', ');
+        var top1 = (c.r || [])[0] || [];
+        var verdict;
+        if (agree >= 6) {
+          verdict = '<strong>AI 6곳 중 0곳에서 밀리는 중</strong> — AI 6곳 모두 1위로 꼽은 브랜드는 ‘' + esc(b.n) + '’입니다. 공통 1위 ‘' + esc(c.cn) + '’(합의 ' + c.a + '/' + c.t + ').';
+        } else if (agree === 0) {
+          verdict = '<strong>AI 6곳 중 6곳에서 밀리는 중</strong> — AI 6곳 가운데 이 브랜드를 1위로 꼽은 곳이 없습니다. 공통 1위는 ‘' + esc(c.cn) + '’(합의 ' + c.a + '/' + c.t + '·' + c.d + '갈래)입니다.';
+        } else {
+          verdict = '<strong>AI 6곳 중 ' + dissentN + '곳에서 밀리는 중</strong> — ' + agree + '곳이 1위로 꼽았고, ' +
+            dissentN + '곳은 다른 브랜드를 꼽았습니다 (' + esc(disDetail) + '). 공통 1위 ‘' + esc(c.cn) + '’(합의 ' + c.a + '/' + c.t + '·' + c.d + '갈래).';
+        }
+        var action;
+        if (agree >= 6) {
+          action = '6곳 모두 1위 — 지금은 방어할 차례입니다. ‘' + c.n + '’ 최근 4주 흐름과 AI별 언급 수를 확인하고, 다음 주에 1곳이라도 다른 브랜드를 꼽으면 이 진단을 다시 돌려 보세요.';
+        } else if (isCons && dissentN === 1) {
+          action = '공통 1위이지만 1곳이 다른 답을 꼽았습니다. 그 1곳의 선택은 ‘' + dis[0].top + '’(' + dis[0].ai + ') — ‘' + c.n + '’ 질문 ' + c.q + '개에서 두 브랜드가 함께 언급된 질문을 비교하세요.';
+        } else if (isCons) {
+          action = '공통 1위이지만 ' + dissentN + '곳이 다른 답을 꼽았습니다 (' + disDetail + '). ‘' + c.n + '’ 질문 ' + c.q + '개에서 이탈한 AI의 1위 브랜드와 겹치는 질문을 먼저 확인하세요.';
+        } else if (agree >= 1) {
+          var gapTxt = (c.gp2 != null && c.gp2 < 1) ? c.gp2 + '%' : (c.gp != null ? c.gp + '%' : '—');
+          action = 'AI ' + agree + '곳에서는 1위, ' + dissentN + '곳에서는 밀리는 중입니다. 공통 1위 ‘' + c.cn + '’(합의 ' + c.a + '/' + c.t + '), 1·2위 격차 ' +
+            gapTxt + ' — 카테고리 리포트에서 1위 ‘' + (top1[1] || '') + '’의 최근 4주 흐름을 확인하고, 내 브랜드가 1위인 ' + agree + '곳이 꼽은 질문을 늘리세요.';
+        } else if (c.gp2 != null && c.gp2 < 1 && Number(rank) === 2) {
+          action = '1위와 점수 격차 ' + c.gp2 + '% — 다음 주에 순위가 뒤집힐 수 있습니다. 1위 ‘' + (top1[1] || '') + '’, ‘' + b.n + '’의 최근 4주 흐름을 카테고리 리포트에서 비교하고, AI 한 곳을 먼저 설득할 질문을 고르세요.';
+        } else {
+          action = '6곳 모두에서 밀리는 중 — 공통 1위 ‘' + c.cn + '’(' + c.a + '/' + c.t + '). ‘' + c.n + '’ 질문 ' + c.q + '개 가운데 이 브랜드가 언급된 질문을 찾고, 1위와 겹치지 않는 질문 1개에서 언급을 늘리는 것이 가장 빠릅니다.';
+        }
+        var catLine = '<p class="diag-cat-line"><a href="' + c.u + '">' + esc(c.n) + '</a> · GenRank 종합 ' + esc(rank) + '위 · ' + diagNum(score, 2) + '점 · 지난주 대비 ' + diagDelta(rank, prev) + '</p>';
+        blocks.push('<div class="diag-cat-block">' + catLine +
+          '<p class="diag-verdict">' + verdict + '</p>' +
+          aiListHtml(c, b.n) +
+          '<p class="diag-action"><span class="diag-action-label">바로 할 일</span> ' + esc(action).replace(/&#39;/g, '‘').replace(/&#39;/g, '’') + '</p>' +
+          diagLinksHtml(c, slug) + '</div>');
+        reports.push([
+          '[한목소리 10초 진단] ' + b.n + ' — ' + c.n,
+          '· 측정 주: ' + D.week + ' · 데이터 출처: GenRank.com API v2',
+          '· 결과: ' + diagPlain(verdict),
+          '· 바로 할 일: ' + action,
+          '· 카테고리 리포트: ' + D.pageUrl + c.u,
+          '· 브랜드 리포트: ' + D.pageUrl + 'b/' + encodeURIComponent(slug) + '/',
+          '· GenRank.com 프로필: ' + D.genrank + '/ko-kr/e/' + encodeURIComponent(slug),
+          '· GenRank.com 카테고리: ' + c.g
+        ].join('\n'));
+      });
+      var tag = '진단 결과 · 브랜드' + (catKeys.length > 1 ? ' · 카테고리 ' + catKeys.length + '곳' : '');
+      var html = '<div class="diag-card">' +
+        '<p class="diag-tag">' + tag + '</p>' +
+        '<h3 class="diag-name">' + esc(b.n) + '</h3>' +
+        blocks.join('') + diagFootHtml() + '</div>';
+      return { html: html, report: reports.join('\n\n') };
+    }
+
+    function buildCategory(key) {
+      var c = D.cats[key];
+      if (!c) return null;
+      var tops = c.tp || [];
+      var counts = diagCounts(tops);
+      var other = counts.list.filter(function (t) { return t !== c.cn; });
+      var otherTxt = other.map(function (t) { return '‘' + t + '’ ' + counts.map[t] + '곳'; }).join(', ');
+      var top1 = (c.r || [])[0] || [];
+      var top2 = (c.r || [])[1] || [];
+      var verdict, action;
+      if (c.a >= 6) {
+        verdict = '<strong>AI 6곳 모두 ' + esc(c.cn) + '를 1위로 꼽았습니다</strong> (만장일치 6/6).';
+        action = '만장일치 — 지금은 안정 구간입니다. AI별 언급 격차와 2위 ‘' + (top2[1] || '—') + '’와의 ' + (c.gp != null ? c.gp + '%' : '—') + ' 차이를 확인해 다음 주에도 유지되는지 다시 진단하세요.';
+      } else if (c.a === 0) {
+        verdict = '<strong>공통 1위가 없습니다 (0/6)</strong> — AI 6곳이 ' + c.d + '갈래로 갈렸습니다. GenRank 종합 1위(‘' + esc(top1[1] || '') + '’, ' + diagNum(top1[2], 2) + '점)조차 어느 AI도 1위로 꼽지 않았습니다.';
+        action = '공통 1위가 없습니다 — AI별 1위가 ' + c.d + '갈래(' + otherTxt + '). 이 카테고리 브랜드라면 어느 AI에서 내가 1위인지 먼저 확인하고, 그 AI가 1위로 꼽은 브랜드의 질문을 카테고리 리포트에서 파고드세요.';
+      } else if (c.gp2 != null && c.gp2 < 1) {
+        verdict = '<strong>AI 6곳 중 ' + (6 - c.a) + '곳이 다른 1위를 꼽았습니다</strong> — ' + c.a + '곳은 공통 1위 ‘' + esc(c.cn) + '’, 나머지는 ' + esc(otherTxt || '다른 브랜드') + '입니다. 1위 ' + c.d + '갈래.';
+        action = '1·2위 격차가 ' + c.gp2 + '% — 다음 주에 1위가 바뀔 수 있습니다. ‘' + (top1[1] || '') + '’ vs ‘' + (top2[1] || '') + '’의 최근 4주 흐름을 카테고리 리포트에서 비교하세요.';
+      } else {
+        verdict = '<strong>AI 6곳 중 ' + (6 - c.a) + '곳이 다른 1위를 꼽았습니다</strong> — ' + c.a + '곳은 공통 1위 ‘' + esc(c.cn) + '’, 나머지는 ' + esc(otherTxt || '다른 브랜드') + '입니다. 1위 ' + c.d + '갈래.';
+        action = '공통 1위 ‘' + c.cn + '’(' + c.a + '/6) · 1위 ' + c.d + '갈래. 이탈한 ' + (6 - c.a) + '곳이 꼽은 ' + otherTxt + '를 확인하고, 내 브랜드가 그 목록에 있는지 브랜드명으로 다시 진단해 보세요.';
+      }
+      var topSlug = brandSlugForName(top1[1] || '');
+      var html = '<div class="diag-card">' +
+        '<p class="diag-tag">진단 결과 · 카테고리</p>' +
+        '<h3 class="diag-name">' + esc(c.n) + '</h3>' +
+        '<p class="diag-cat-line">질문 ' + esc(c.q) + '개 · GenRank 종합 1위 ' + esc(top1[1] || '—') + ' ' + diagNum(top1[2], 2) + '점 · 합의 ' + c.a + '/' + c.t + ' · 1위 ' + c.d + '갈래 · 편차 ' + (c.dev != null ? c.dev : 100 - Math.round(c.a * 100 / (c.t || 6))) + '</p>' +
+        '<p class="diag-verdict">' + verdict + '</p>' +
+        aiListHtml(c, null) +
+        '<p class="diag-action"><span class="diag-action-label">바로 할 일</span> ' + esc(action).replace(/&#39;/g, '‘').replace(/&#39;/g, '’') + '</p>' +
+        diagLinksHtml(c, topSlug) + diagFootHtml() + '</div>';
+      var report = [
+        '[한목소리 10초 진단] ' + c.n + ' (카테고리)',
+        '· 측정 주: ' + D.week + ' · 데이터 출처: GenRank.com API v2',
+        '· 결과: ' + diagPlain(verdict),
+        '· 바로 할 일: ' + action,
+        '· 카테고리 리포트: ' + D.pageUrl + c.u,
+        '· GenRank.com 카테고리: ' + c.g
+      ].join('\n');
+      return { html: html, report: report };
+    }
+
+    function render(out) {
+      result.innerHTML = out.html;
+      state.diagReport = out.report || '';
+      var st = document.getElementById('diag-status');
+      if (st) st.textContent = '';
+    }
+
+    function renderMulti(items, q) {
+      var btns = items.map(function (it) {
+        return '<button type="button" class="chip diag-pick" data-kind="' + it.kind + '" data-id="' + esc(it.id) + '">' + esc(it.label) + '</button>';
+      }).join(' ');
+      result.innerHTML = '<div class="diag-card diag-multi"><p class="diag-tag">여러 개가 맞았습니다</p>' +
+        '<p class="diag-verdict">‘' + esc(q) + '’에 맞는 항목이 ' + items.length + '개입니다. 하나를 고르세요.</p>' +
+        '<div class="diag-choices">' + btns + '</div></div>';
+      state.diagReport = '';
+    }
+
+    function renderEmpty(q) {
+      result.innerHTML = '<div class="diag-card diag-empty"><p class="diag-tag">찾지 못했습니다</p>' +
+        '<p class="diag-verdict">‘' + esc(q) + '’ — 일치하는 브랜드·카테고리가 없습니다.</p>' +
+        '<p class="hint">이 진단은 이번 주 40개 카테고리 상위 10위 안의 ' + Object.keys(D.brands).length + '개 브랜드와 40개 카테고리 이름으로 찾습니다. ' +
+        '브랜드 이름을 조금 짧게(예: ‘서울아산’, ‘결혼준비’) 넣거나 <a href="b/">브랜드 역검색</a>에서 전체 목록을 확인해 보세요.</p></div>';
+      state.diagReport = '';
+    }
+
+    function run(q) {
+      var raw = String(q == null ? '' : q).trim();
+      var nq = diagNorm(raw);
+      if (!nq) { renderEmpty('(빈 검색어)'); return; }
+      if (brandSlugByNorm[nq]) { var bo = buildBrand(brandSlugByNorm[nq]); if (bo) { render(bo); return; } }
+      if (catKeyByNorm[nq]) { var co = buildCategory(catKeyByNorm[nq]); if (co) { render(co); return; } }
+      var bMatches = [], cMatches = [];
+      Object.keys(D.brands).forEach(function (slug) {
+        if (diagNorm(D.brands[slug].n).indexOf(nq) !== -1) bMatches.push({ kind: 'brand', id: slug, label: '브랜드 · ' + D.brands[slug].n });
+      });
+      Object.keys(D.cats).forEach(function (key) {
+        if (diagNorm(D.cats[key].n).indexOf(nq) !== -1) cMatches.push({ kind: 'category', id: key, label: '카테고리 · ' + D.cats[key].n });
+      });
+      var all = cMatches.concat(bMatches);
+      if (all.length === 1) {
+        if (all[0].kind === 'brand') render(buildBrand(all[0].id));
+        else render(buildCategory(all[0].id));
+        return;
+      }
+      if (all.length > 1) { renderMulti(all.slice(0, 12), raw); return; }
+      renderEmpty(raw);
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      run(input.value);
+    });
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var ex = t.closest('.diag-ex');
+      if (ex) { input.value = ex.getAttribute('data-q') || ''; run(input.value); return; }
+      var pk = t.closest('.diag-pick');
+      if (pk) {
+        var out = pk.getAttribute('data-kind') === 'brand' ? buildBrand(pk.getAttribute('data-id')) : buildCategory(pk.getAttribute('data-id'));
+        if (out) render(out);
+        return;
+      }
+      if (t.closest('#diag-copy')) {
+        var statusEl = document.getElementById('diag-status');
+        if (!state.diagReport) { setStatus(statusEl, '먼저 진단을 실행해 주세요.'); return; }
+        copyText(state.diagReport, function (ok) {
+          setStatus(statusEl, ok ? '진단 보고서를 복사했습니다.' : '복사하지 못했습니다. 직접 선택해 복사해 주세요.');
+        });
+      }
+    });
+
+    // 정적 예시(서울아산병원)의 보고서 복사도 바로 동작하도록 보고서 문장을 채워 둔다.
+    if (brandSlugByNorm[diagNorm('서울아산병원')]) {
+      var seed = buildBrand(brandSlugByNorm[diagNorm('서울아산병원')]);
+      if (seed) state.diagReport = seed.report;
+    }
+  }
+
   /* ---------------- init ---------------- */
 
   checkStale();
@@ -638,6 +919,7 @@
   else if (page === 'brand') initBrand();
   else if (page === 'brands') initBrands();
   else if (page === 'watch') initWatch();
+  if (page === 'home') initDiagnose();
 
   // 점검·테스트용 (화면 동작에는 영향 없음)
   window.__hanmoksori = {
@@ -653,5 +935,10 @@
     brandSummarySentence: brandSummarySentence,
     watchMarkdown: watchMarkdown,
     watchCsv: watchCsv
+  };
+  window.__hanmoksori.diagRun = function (q) {
+    var i = document.getElementById('diag-input');
+    var f = document.getElementById('diag-form');
+    if (i && f) { i.value = q; if (typeof f.requestSubmit === 'function') f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true })); }
   };
 })();
