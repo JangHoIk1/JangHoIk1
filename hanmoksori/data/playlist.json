@@ -1,0 +1,381 @@
+{
+ "source": "GenRank.com + Apple iTunes Search API",
+ "api": "v2",
+ "language": "ko",
+ "generated_at": "2026-12-21T23:30:58+09:00",
+ "week_start": "2026-12-20",
+ "category": {
+  "key": "content-music",
+  "name": "음악 아티스트"
+ },
+ "surfaces": [
+  "GPT-6 Luna",
+  "Naver AI Briefing",
+  "Claude Haiku 5.5",
+  "Gemini 3.5 Flash-Lite",
+  "Google AI Overviews",
+  "Naver AI Tab"
+ ],
+ "artists": [
+  {
+   "rank": 1,
+   "name": "방탄소년단",
+   "slug": "방탄소년단",
+   "mentions": [
+    22,
+    30,
+    32,
+    29,
+    26,
+    31
+   ],
+   "total": 170,
+   "tracks": [
+    {
+     "trackName": "SWIM",
+     "artistName": "BTS",
+     "collectionName": "ARIRANG",
+     "releaseDate": "2026-03-20",
+     "ms": 159008,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e7/ce/b3/e7ceb389-cb23-f708-cbdb-ff874be51365/mzaf_3407006493764005509.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e0/a2/b4/e0a2b443-7969-b57a-a591-cb6172c10aa7/198704943959_Cover.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/swim/1868481904?i=1868482073&l=ko&uo=4"
+    },
+    {
+     "trackName": "Dynamite (Live)",
+     "artistName": "BTS",
+     "collectionName": "PERMISSION TO DANCE ON STAGE (LIVE)",
+     "releaseDate": "2025-07-18",
+     "ms": 196951,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/63/cf/fd/63cffd1b-1f32-0d6b-afba-d445b91271bc/mzaf_9755088333292945190.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/2b/f6/82/2bf682ab-f6c5-a82e-d204-306faede272e/198704579318_Cover.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/dynamite-live/1823627665?i=1823627863&l=ko&uo=4"
+    }
+   ]
+  },
+  {
+   "rank": 2,
+   "name": "임영웅",
+   "slug": "임영웅",
+   "mentions": [
+    11,
+    25,
+    17,
+    17,
+    21,
+    19
+   ],
+   "total": 110,
+   "tracks": [
+    {
+     "trackName": "Eternal Moment",
+     "artistName": "Lim Young Woong",
+     "collectionName": "IM HERO 2",
+     "releaseDate": "2025-08-29",
+     "ms": 208000,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a5/e8/33/a5e8336c-ce94-eb32-d2a8-de4d82cbf804/mzaf_7879649634922765705.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/81/61/8c/81618cf3-4e1e-f562-a4e5-50d48ddc5426/cover_KM0023376_1.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/eternal-moment/1836064679?i=1836064683&l=ko&uo=4"
+    },
+    {
+     "trackName": "Heavenly Ever After",
+     "artistName": "Lim Young Woong",
+     "collectionName": "Heavenly Ever After - Single",
+     "releaseDate": "2025-04-14",
+     "ms": 295413,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5f/4a/e2/5f4ae229-ac21-2865-5c56-5a5a818da2c2/mzaf_15922870858471199555.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/1a/13/c1/1a13c1ee-61aa-3062-92e2-37204d846d06/5021732772435.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/heavenly-ever-after/1807497099?i=1807497100&l=ko&uo=4"
+    }
+   ]
+  },
+  {
+   "rank": 3,
+   "name": "Bad Bunny",
+   "slug": "bad-bunny-2",
+   "mentions": [
+    12,
+    17,
+    17,
+    11,
+    12,
+    15
+   ],
+   "total": 84,
+   "tracks": [
+    {
+     "trackName": "NUEVAYoL",
+     "artistName": "Bad Bunny",
+     "collectionName": "DeBÍ TiRAR MáS FOToS",
+     "releaseDate": "2025-01-05",
+     "ms": 183685,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2e/97/55/2e97555a-1ed3-9e07-de57-07e1213186c9/mzaf_7594924455925081680.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/90/5e/7e/905e7ed5-a8fa-a8f3-cd06-0028fdf3afaa/199066342442.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/nuevayol/1787022393?i=1787022572&l=ko&uo=4"
+    },
+    {
+     "trackName": "TURiSTA",
+     "artistName": "Bad Bunny",
+     "collectionName": "DeBÍ TiRAR MáS FOToS",
+     "releaseDate": "2025-01-05",
+     "ms": 190028,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/25/d3/06/25d306b1-5945-28fd-4929-01989d2167e8/mzaf_5509319358451232894.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/90/5e/7e/905e7ed5-a8fa-a8f3-cd06-0028fdf3afaa/199066342442.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/turista/1787022393?i=1787023670&l=ko&uo=4"
+    }
+   ]
+  },
+  {
+   "rank": 4,
+   "name": "Taylor Swift",
+   "slug": "taylor-swift-2",
+   "mentions": [
+    10,
+    17,
+    16,
+    17,
+    17,
+    15
+   ],
+   "total": 92,
+   "tracks": [
+    {
+     "trackName": "Patient Zero",
+     "artistName": "Taylor Swift",
+     "collectionName": "The Life of a Showgirl: The Encore",
+     "releaseDate": "2026-09-24",
+     "ms": 225868,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/db/e7/50/dbe750f6-2ca3-d653-06cc-d610343c8ccf/mzaf_2287096821380446766.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a0/dd/fd/a0ddfd72-ee9e-f046-6466-a5dbefc696fa/26UM1IM21436.rgb.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/patient-zero/6814997249?i=6814997425&l=ko&uo=4"
+    },
+    {
+     "trackName": "I Knew It, I Knew You (From \"Toy Story 5\")",
+     "artistName": "Taylor Swift",
+     "collectionName": "I Knew It, I Knew You (From \"Toy Story 5\") - Single",
+     "releaseDate": "2026-06-05",
+     "ms": 178186,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/73/76/42/737642e6-c478-bed7-f11f-efee96072450/mzaf_5163950318414409594.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/34/35/6c/34356cb4-bd0b-3bac-b118-1a6d7264dc64/26UMGIM69942.rgb.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/i-knew-it-i-knew-you-from-toy-story-5/6775527442?i=6775527443&l=ko&uo=4"
+    }
+   ]
+  },
+  {
+   "rank": 5,
+   "name": "블랙핑크",
+   "slug": "블랙핑크",
+   "mentions": [
+    15,
+    21,
+    16,
+    18,
+    20,
+    11
+   ],
+   "total": 101,
+   "tracks": [
+    {
+     "trackName": "GO",
+     "artistName": "BLACKPINK",
+     "collectionName": "DEADLINE - EP",
+     "releaseDate": "2026-02-18",
+     "ms": 195403,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7f/db/fa/7fdbfaf0-d886-3b09-710d-f3beebd27d84/mzaf_3748266564851993300.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/c3/ee/be/c3eebebf-5dd1-b96c-b586-32df3ae454a3/8809519881153.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/go/1870067304?i=1870067581&l=ko&uo=4"
+    },
+    {
+     "trackName": "JUMP",
+     "artistName": "BLACKPINK",
+     "collectionName": "JUMP - Single",
+     "releaseDate": "2025-07-11",
+     "ms": 164719,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c0/e5/22/c0e5223b-b169-bd10-5673-78a4a50ee9b1/mzaf_14292064936326881473.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ee/5e/74/ee5e747e-52e5-458c-e850-0ed3d703b184/8809519880736.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/jump/1824672650?i=1824672652&l=ko&uo=4"
+    }
+   ]
+  },
+  {
+   "rank": 6,
+   "name": "The Beatles",
+   "slug": "the-beatles-2",
+   "mentions": [
+    12,
+    10,
+    12,
+    14,
+    11,
+    14
+   ],
+   "total": 73,
+   "tracks": [
+    {
+     "trackName": "Now And Then",
+     "artistName": "The Beatles",
+     "collectionName": "Now And Then - Single",
+     "releaseDate": "2023-11-02",
+     "ms": 248333,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/97/6c/6a/976c6a09-f3dc-5413-ae11-4ebd72c837f8/mzaf_8863456370462771026.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/96/e6/1b/96e61b5a-df50-7597-8866-183d22698b91/22UMGIM64020.rgb.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/now-and-then/1713197371?i=1713197541&l=ko&uo=4"
+    },
+    {
+     "trackName": "Oh! Darling (2019 Mix)",
+     "artistName": "The Beatles",
+     "collectionName": "Abbey Road (2019 Mix)",
+     "releaseDate": "2019-09-06",
+     "ms": 207147,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b3/f1/e2/b3f1e21d-bd25-8651-5c76-86e7cdd9477c/mzaf_6540308084326367590.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/48/53/43/485343e3-dd6a-0034-faec-f4b6403f8108/13UMGIM63890.rgb.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/oh-darling-2019-mix/1474815798?i=1474815804&l=ko&uo=4"
+    }
+   ]
+  },
+  {
+   "rank": 7,
+   "name": "송가인",
+   "slug": "송가인",
+   "mentions": [
+    10,
+    14,
+    10,
+    13,
+    12,
+    8
+   ],
+   "total": 67,
+   "tracks": [
+    {
+     "trackName": "Promise under the moon",
+     "artistName": "Song Ga In",
+     "collectionName": "THE SONG OF LOVE",
+     "releaseDate": "2022-04-21",
+     "ms": 257480,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/21/89/a1/2189a12f-3cde-949b-c525-b17ddec43add/mzaf_3717966534163189159.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/e6/89/0b/e6890b03-42fb-7382-2ce0-8228d2bcfcf7/cover_KM0015114_1.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/promise-under-the-moon/1620327591?i=1620327595&l=ko&uo=4"
+    },
+    {
+     "trackName": "Rainy Mt. Geumgang",
+     "artistName": "Song Ga In",
+     "collectionName": "THE SONG OF LOVE",
+     "releaseDate": "2022-04-21",
+     "ms": 184213,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/cf/09/08/cf0908a6-a3de-4247-0ed3-26343231cff3/mzaf_7392906103002750012.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/e6/89/0b/e6890b03-42fb-7382-2ce0-8228d2bcfcf7/cover_KM0015114_1.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/rainy-mt-geumgang/1620327591?i=1620327592&l=ko&uo=4"
+    }
+   ]
+  },
+  {
+   "rank": 8,
+   "name": "아이유",
+   "slug": "아이유",
+   "mentions": [
+    7,
+    18,
+    19,
+    9,
+    13,
+    8
+   ],
+   "total": 74,
+   "tracks": [
+    {
+     "trackName": "Dear my crazy soulmate",
+     "artistName": "IU",
+     "collectionName": "Unknown Planet - Single",
+     "releaseDate": "2026-09-10",
+     "ms": 156000,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3d/4c/fe/3d4cfe0d-a77d-8675-28c3-e5f648e36e1d/mzaf_16566824249976672116.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/0f/42/d4/0f42d4ec-e05e-afa2-225a-fa27bb65127b/cover_KM0025182_1.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/dear-my-crazy-soulmate/6808583617?i=6808583619&l=ko&uo=4"
+    },
+    {
+     "trackName": "Unknown Planet",
+     "artistName": "IU",
+     "collectionName": "Unknown Planet - Single",
+     "releaseDate": "2026-09-10",
+     "ms": 225000,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4a/88/fd/4a88fdb6-a316-4236-c35f-c2d7dcd29562/mzaf_4959010141563513717.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/0f/42/d4/0f42d4ec-e05e-afa2-225a-fa27bb65127b/cover_KM0025182_1.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/unknown-planet/6808583617?i=6808583618&l=ko&uo=4"
+    }
+   ]
+  },
+  {
+   "rank": 9,
+   "name": "Shakira",
+   "slug": "shakira-2",
+   "mentions": [
+    9,
+    13,
+    16,
+    11,
+    9,
+    13
+   ],
+   "total": 71,
+   "tracks": [
+    {
+     "trackName": "Zoo",
+     "artistName": "Shakira",
+     "collectionName": "Zootopia 2 (Original Motion Picture Soundtrack)",
+     "releaseDate": "2025-10-10",
+     "ms": 190823,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4e/80/c1/4e80c137-3efd-8051-6a8b-47831fccb1db/mzaf_17520220544889564927.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/be/81/de/be81deb3-7c91-bdcc-1092-61bf7a56fe0a/25UM1IM51403.rgb.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/zoo/1842202783?i=1842202784&l=ko&uo=4"
+    },
+    {
+     "trackName": "Soltera",
+     "artistName": "Shakira",
+     "collectionName": "Soltera - Single",
+     "releaseDate": "2024-09-25",
+     "ms": 214643,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d7/36/cb/d736cb76-6e87-68e3-c2e8-e00f22fc0fcb/mzaf_4880378414778728327.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/cb/e4/a5/cbe4a5ca-085e-e3ef-eda5-d521ee55bb4b/196872485844.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/soltera/1769406412?i=1769406416&l=ko&uo=4"
+    }
+   ]
+  },
+  {
+   "rank": 10,
+   "name": "Arijit Singh",
+   "slug": "arijit-singh-2",
+   "mentions": [
+    8,
+    10,
+    9,
+    7,
+    11,
+    9
+   ],
+   "total": 54,
+   "tracks": [
+    {
+     "trackName": "Bekhayali (Arijit Singh Version)",
+     "artistName": "Arijit Singh",
+     "collectionName": "Kabir Singh (Original Motion Picture Soundtrack)",
+     "releaseDate": "2019-06-03",
+     "ms": 370444,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a7/d3/8e/a7d38e28-eeb8-8dcc-8649-47962c08b059/mzaf_13772178829674826873.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/f6/70/84/f6708434-0123-ff36-0ac3-7401e8cf0f94/8902894360807_cover.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/bekhayali-arijit-singh-version/1468448737?i=1468448747&l=ko&uo=4"
+    },
+    {
+     "trackName": "Tujhe Kitna Chahne Lage",
+     "artistName": "Arijit Singh",
+     "collectionName": "Kabir Singh (Original Motion Picture Soundtrack)",
+     "releaseDate": "2019-05-31",
+     "ms": 284780,
+     "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7e/f3/43/7ef34316-c0d1-4c3c-afc9-53716b8f3473/mzaf_13869194700915977502.plus.aac.p.m4a",
+     "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/f6/70/84/f6708434-0123-ff36-0ac3-7401e8cf0f94/8902894360807_cover.jpg/400x400bb.jpg",
+     "trackViewUrl": "https://music.apple.com/us/album/tujhe-kitna-chahne-lage/1468448737?i=1468448742&l=ko&uo=4"
+    }
+   ]
+  }
+ ]
+}

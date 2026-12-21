@@ -1,4 +1,4 @@
-/* 한목소리 (v5) — 정적 리포트를 점진적으로 강화하는 바닐라 JS.
+/* AI 라디오 (v5) — 정적 리포트를 점진적으로 강화하는 바닐라 JS.
    - 홈: 40개 카테고리 표 검색·정렬, CSV 내보내기, 마크다운 리포트 복사, 오래된 데이터 안내
    - 카테고리 리포트: 카테고리 CSV·마크다운 복사 (페이지에 내장된 JSON 사용)
    - 브랜드 페이지: 관심 브랜드 담기(localStorage)·요약 문장 복사
@@ -156,7 +156,7 @@
     return false;
   }
 
-  /* ---------------- home: 40개 카테고리 합의·편차 표 ---------------- */
+  /* ---------------- home: 40개 카테고리 공통 1위·갈림 표 ---------------- */
 
   function rowData(tr) {
     function g(n) { return tr.getAttribute(n) || ''; }
@@ -189,15 +189,15 @@
     var briefEl = document.getElementById('briefing-text');
     var brief = briefEl ? briefEl.textContent.replace(/\s+/g, ' ').trim() : '';
     var lines = [];
-    lines.push('# 한목소리 주간 리포트 — ' + fmtWeek(week) + ' (' + week + ')');
+    lines.push('# AI 라디오 주간 리포트 — ' + fmtWeek(week) + ' (' + week + ')');
     lines.push('');
     lines.push('데이터 출처: GenRank.com API v2 (한국어 인덱스) · 측정 주 ' + week + ' · 동기화 ' + (document.body.getAttribute('data-generated') || ''));
     lines.push('');
     lines.push('> **한 줄 브리핑** ' + brief);
     lines.push('');
-    lines.push('합의도 = 공통 1위를 꼽은 AI 수 ÷ 6 × 100 · 편차 지수 = 100 − 합의도 · 1위 분산 = AI 6곳이 꼽은 서로 다른 1위 브랜드 수 · 1·2위 격차 = (1위 점수 − 2위 점수) ÷ 1위 점수 × 100.');
+    lines.push('공통 1위 비율 = 공통 1위를 꼽은 AI 수 ÷ 6 × 100 · 갈림 정도 = 100 − 공통 1위 비율 · 1위 분산 = AI 6곳이 꼽은 서로 다른 1위 브랜드 수 · 1·2위 격차 = (1위 점수 − 2위 점수) ÷ 1위 점수 × 100.');
     lines.push('');
-    lines.push('| 카테고리 | 합의 | 합의도 | 편차 | 1위 분산 | 공통 1위 | 1·2위 격차 | 질문/브랜드 | GenRank.com |');
+    lines.push('| 카테고리 | 공통 1위 | 공통 1위 비율 | 갈림 | 1위 분산 | 공통 1위 | 1·2위 격차 | 질문/브랜드 | GenRank.com |');
     lines.push('|---|---:|---:|---:|---:|---|---:|---|---|');
     rows.forEach(function (d) {
       var delta = d.topPrev === '' ? 'NEW' : (Number(d.topPrev) - 1 === 0 ? '–' : (Number(d.topPrev) - 1 > 0 ? '▲' + (Number(d.topPrev) - 1) : '▼' + (1 - Number(d.topPrev))));
@@ -324,12 +324,12 @@
       var week = cat.week_start || meta.week_start || '';
       var a = cat.agreement || {};
       var lines = [];
-      lines.push('# ' + cat.name + ' — AI 6곳 합의·편차 리포트 (' + fmtWeek(week) + ')');
+      lines.push('# ' + cat.name + ' — AI 6곳 공통 1위·갈림 리포트 (' + fmtWeek(week) + ')');
       lines.push('');
       lines.push('데이터 출처: GenRank.com API v2 · 측정 주 ' + week + ' · 질문 ' + cat.questions + '개 · 브랜드 ' + Number(cat.brands || 0).toLocaleString('ko-KR') + '개');
       lines.push('');
-      lines.push('- AI 6곳 합의: **' + a.count + '/' + a.total + '** (공통 1위 ' + (a.consensus_name || '') + ', 1위 ' + a.distinct_tops + '갈래)');
-      lines.push('- 합의도 ' + data.derived.consensus_index + ' · 편차 지수 ' + data.derived.deviation_index + (data.derived.gap_pct != null ? ' · 1·2위 격차 ' + data.derived.gap_pct + '%' : ''));
+      lines.push('- AI 6곳 공통 1위: **' + a.count + '/' + a.total + '** (공통 1위 ' + (a.consensus_name || '') + ', 1위 ' + a.distinct_tops + '갈래)');
+      lines.push('- 공통 1위 비율 ' + data.derived.consensus_index + ' · 갈림 정도 ' + data.derived.deviation_index + (data.derived.gap_pct != null ? ' · 1·2위 격차 ' + data.derived.gap_pct + '%' : ''));
       lines.push('');
       lines.push('## AI 6곳이 가장 많이 언급한 브랜드');
       lines.push('');
@@ -741,12 +741,12 @@
         var top1 = (c.r || [])[0] || [];
         var verdict;
         if (agree >= 6) {
-          verdict = '<strong>AI 6곳 중 0곳에서 밀리는 중</strong> — AI 6곳 모두 1위로 꼽은 브랜드는 ‘' + esc(b.n) + '’입니다. 공통 1위 ‘' + esc(c.cn) + '’(합의 ' + c.a + '/' + c.t + ').';
+          verdict = '<strong>AI 6곳 중 0곳에서 밀리는 중</strong> — AI 6곳 모두 1위로 꼽은 브랜드는 ‘' + esc(b.n) + '’입니다. 공통 1위 ‘' + esc(c.cn) + '’(공통 1위 ' + c.a + '/' + c.t + ').';
         } else if (agree === 0) {
-          verdict = '<strong>AI 6곳 중 6곳에서 밀리는 중</strong> — AI 6곳 가운데 이 브랜드를 1위로 꼽은 곳이 없습니다. 공통 1위는 ‘' + esc(c.cn) + '’(합의 ' + c.a + '/' + c.t + '·' + c.d + '갈래)입니다.';
+          verdict = '<strong>AI 6곳 중 6곳에서 밀리는 중</strong> — AI 6곳 가운데 이 브랜드를 1위로 꼽은 곳이 없습니다. 공통 1위는 ‘' + esc(c.cn) + '’(공통 1위 ' + c.a + '/' + c.t + '·' + c.d + '갈래)입니다.';
         } else {
           verdict = '<strong>AI 6곳 중 ' + dissentN + '곳에서 밀리는 중</strong> — ' + agree + '곳이 1위로 꼽았고, ' +
-            dissentN + '곳은 다른 브랜드를 꼽았습니다 (' + esc(disDetail) + '). 공통 1위 ‘' + esc(c.cn) + '’(합의 ' + c.a + '/' + c.t + '·' + c.d + '갈래).';
+            dissentN + '곳은 다른 브랜드를 꼽았습니다 (' + esc(disDetail) + '). 공통 1위 ‘' + esc(c.cn) + '’(공통 1위 ' + c.a + '/' + c.t + '·' + c.d + '갈래).';
         }
         var action;
         if (agree >= 6) {
@@ -757,7 +757,7 @@
           action = '공통 1위이지만 ' + dissentN + '곳이 다른 답을 꼽았습니다 (' + disDetail + '). ‘' + c.n + '’ 질문 ' + c.q + '개에서 이탈한 AI의 1위 브랜드와 겹치는 질문을 먼저 확인하세요.';
         } else if (agree >= 1) {
           var gapTxt = (c.gp2 != null && c.gp2 < 1) ? c.gp2 + '%' : (c.gp != null ? c.gp + '%' : '—');
-          action = 'AI ' + agree + '곳에서는 1위, ' + dissentN + '곳에서는 밀리는 중입니다. 공통 1위 ‘' + c.cn + '’(합의 ' + c.a + '/' + c.t + '), 1·2위 격차 ' +
+          action = 'AI ' + agree + '곳에서는 1위, ' + dissentN + '곳에서는 밀리는 중입니다. 공통 1위 ‘' + c.cn + '’(공통 1위 ' + c.a + '/' + c.t + '), 1·2위 격차 ' +
             gapTxt + ' — 카테고리 리포트에서 1위 ‘' + (top1[1] || '') + '’의 최근 4주 흐름을 확인하고, 내 브랜드가 1위인 ' + agree + '곳이 꼽은 질문을 늘리세요.';
         } else if (c.gp2 != null && c.gp2 < 1 && Number(rank) === 2) {
           action = '1위와 점수 격차 ' + c.gp2 + '% — 다음 주에 순위가 뒤집힐 수 있습니다. 1위 ‘' + (top1[1] || '') + '’, ‘' + b.n + '’의 최근 4주 흐름을 카테고리 리포트에서 비교하고, AI 한 곳을 먼저 설득할 질문을 고르세요.';
@@ -771,7 +771,7 @@
           '<p class="diag-action"><span class="diag-action-label">바로 할 일</span> ' + esc(action).replace(/&#39;/g, '‘').replace(/&#39;/g, '’') + '</p>' +
           diagLinksHtml(c, slug) + '</div>');
         reports.push([
-          '[한목소리 10초 진단] ' + b.n + ' — ' + c.n,
+          '[AI 라디오 10초 진단] ' + b.n + ' — ' + c.n,
           '· 측정 주: ' + D.week + ' · 데이터 출처: GenRank.com API v2',
           '· 결과: ' + diagPlain(verdict),
           '· 바로 할 일: ' + action,
@@ -800,8 +800,8 @@
       var top2 = (c.r || [])[1] || [];
       var verdict, action;
       if (c.a >= 6) {
-        verdict = '<strong>AI 6곳 모두 ' + esc(c.cn) + '를 1위로 꼽았습니다</strong> (만장일치 6/6).';
-        action = '만장일치 — 지금은 안정 구간입니다. AI별 언급 격차와 2위 ‘' + (top2[1] || '—') + '’와의 ' + (c.gp != null ? c.gp + '%' : '—') + ' 차이를 확인해 다음 주에도 유지되는지 다시 진단하세요.';
+        verdict = '<strong>AI 6곳 모두 ' + esc(c.cn) + '를 1위로 꼽았습니다</strong> (6곳 모두 같은 1위 6/6).';
+        action = '6곳 모두 같은 1위 — 지금은 안정 구간입니다. AI별 언급 격차와 2위 ‘' + (top2[1] || '—') + '’와의 ' + (c.gp != null ? c.gp + '%' : '—') + ' 차이를 확인해 다음 주에도 유지되는지 다시 진단하세요.';
       } else if (c.a === 0) {
         verdict = '<strong>공통 1위가 없습니다 (0/6)</strong> — AI 6곳이 ' + c.d + '갈래로 갈렸습니다. GenRank 종합 1위(‘' + esc(top1[1] || '') + '’, ' + diagNum(top1[2], 2) + '점)조차 어느 AI도 1위로 꼽지 않았습니다.';
         action = '공통 1위가 없습니다 — AI별 1위가 ' + c.d + '갈래(' + otherTxt + '). 이 카테고리 브랜드라면 어느 AI에서 내가 1위인지 먼저 확인하고, 그 AI가 1위로 꼽은 브랜드의 질문을 카테고리 리포트에서 파고드세요.';
@@ -816,13 +816,13 @@
       var html = '<div class="diag-card">' +
         '<p class="diag-tag">진단 결과 · 카테고리</p>' +
         '<h3 class="diag-name">' + esc(c.n) + '</h3>' +
-        '<p class="diag-cat-line">질문 ' + esc(c.q) + '개 · GenRank 종합 1위 ' + esc(top1[1] || '—') + ' ' + diagNum(top1[2], 2) + '점 · 합의 ' + c.a + '/' + c.t + ' · 1위 ' + c.d + '갈래 · 편차 ' + (c.dev != null ? c.dev : 100 - Math.round(c.a * 100 / (c.t || 6))) + '</p>' +
+        '<p class="diag-cat-line">질문 ' + esc(c.q) + '개 · GenRank 종합 1위 ' + esc(top1[1] || '—') + ' ' + diagNum(top1[2], 2) + '점 · 공통 1위 ' + c.a + '/' + c.t + ' · 1위 ' + c.d + '갈래 · 갈림 ' + (c.dev != null ? c.dev : 100 - Math.round(c.a * 100 / (c.t || 6))) + '</p>' +
         '<p class="diag-verdict">' + verdict + '</p>' +
         aiListHtml(c, null) +
         '<p class="diag-action"><span class="diag-action-label">바로 할 일</span> ' + esc(action).replace(/&#39;/g, '‘').replace(/&#39;/g, '’') + '</p>' +
         diagLinksHtml(c, topSlug) + diagFootHtml() + '</div>';
       var report = [
-        '[한목소리 10초 진단] ' + c.n + ' (카테고리)',
+        '[AI 라디오 10초 진단] ' + c.n + ' (카테고리)',
         '· 측정 주: ' + D.week + ' · 데이터 출처: GenRank.com API v2',
         '· 결과: ' + diagPlain(verdict),
         '· 바로 할 일: ' + action,

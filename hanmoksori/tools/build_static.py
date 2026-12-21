@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""한목소리 v5 — data/latest.json(+ data/questions.json) -> 정적 리포트 사이트 생성.
+"""AI 라디오 v5 — data/latest.json(+ data/questions.json) -> 정적 리포트 사이트 생성.
 
 에디토리얼/분석 리포트형 레이아웃(상단 한 줄 브리핑 + 빠른 카테고리 인덱스 + 비교 밀도 높은
-데이터 표 + AI 6곳 합의/편차 인라인 바)으로 아래 정적 페이지를 만든다. 모든 페이지는 자바스크립트
+데이터 표 + AI 6곳 공통 1위/갈림 인라인 바)으로 아래 정적 페이지를 만든다. 모든 페이지는 자바스크립트
 없이도 내용이 그대로 보이고, 자바스크립트(assets/app.js)는 검색·정렬·CSV·마크다운 복사·
 관심 브랜드 담기 같은 기능을 점진적으로 강화한다.
 
 생성물:
-  index.html                 홈 — 이번 주 합의·편차 리포트 (40개 카테고리 표·급등락/신규 진입·측정 패널·분석 흐름)
+  index.html                 홈 — 이번 주 공통 1위·갈림 리포트 (40개 카테고리 표·급등락/신규 진입·측정 패널·분석 흐름)
   c/{key}/index.html    ×40  카테고리 리포트 — AI 6곳 인라인 바, 상위 10위, 4주 흐름, 질문, API 대조표
   b/index.html               브랜드 역검색 — 상위 10위 387개 브랜드
   b/{slug}/index.html   ×387 브랜드 리포트 — 카테고리별 순위·AI 6곳별 언급 순위·관심 브랜드 담기
-  q/{slug}/index.html   ×400 질문 페이지 — 질문이 속한 카테고리의 합의·순위
+  q/{slug}/index.html   ×400 질문 페이지 — 질문이 속한 카테고리의 공통 1위·순위
   w/index.html               관심 브랜드 보드 (JS; data/brands.json 로드)
   data/brands.json           브랜드 역검색·관심 브랜드 보드용 브랜드 색인
   sitemap.xml, robots.txt
@@ -343,7 +343,7 @@ def build_model(data: dict[str, Any], questions: dict[str, Any] | None) -> dict[
     generated = fmt_dt(gen_iso)
     methodology = cats[0].get("methodology_version") if cats else None
 
-    # 한 줄 브리핑 (HTML·텍스트) — 6차: 인사이트 브리핑과 같은 발견을 한 줄로
+    # 한 줄 브리핑 (HTML·텍스트) — 6차: 이번 주 발견과 같은 발견을 한 줄로
     insights = build_insights(cats, surfaces_total, week)
     brief_parts = [
         f"이번 주 <strong>{total}개 카테고리</strong> 가운데 <strong>{un_n}개</strong>는 AI 6곳이 같은 1위를 꼽았고, "
@@ -358,7 +358,7 @@ def build_model(data: dict[str, Any], questions: dict[str, Any] | None) -> dict[
     if most_split:
         ms_a = most_split.get("agreement") or {}
         brief_parts.append(
-            f"가장 크게 갈린 곳은 ‘{esc(most_split['name'])}’(합의 {ms_a.get('count')}/{ms_a.get('total')} · 1위 {ms_a.get('distinct_tops')}갈래)입니다."
+            f"가장 크게 갈린 곳은 ‘{esc(most_split['name'])}’(공통 1위 {ms_a.get('count')}/{ms_a.get('total')} · 1위 {ms_a.get('distinct_tops')}갈래)입니다."
         )
     if risers:
         r0 = risers[0]
@@ -529,7 +529,7 @@ def head_html(*, title: str, desc: str, canonical: str, prefix: str, page: str,
         '  <meta name="robots" content="index,follow,max-image-preview:large">\n'
         f'  <link rel="canonical" href="{esc(canonical)}">\n'
         '  <meta name="theme-color" content="#1d4b37">\n'
-        f'  <meta property="og:site_name" content="한목소리">\n'
+        f'  <meta property="og:site_name" content="AI 라디오">\n'
         f'  <meta property="og:locale" content="ko_KR">\n'
         f'  <meta property="og:type" content="{esc(og_type)}">\n'
         f'  <meta property="og:title" content="{esc(title)}">\n'
@@ -538,7 +538,7 @@ def head_html(*, title: str, desc: str, canonical: str, prefix: str, page: str,
         f'  <meta property="og:image" content="{SITE}/og-image.png">\n'
         '  <meta property="og:image:width" content="1200">\n'
         '  <meta property="og:image:height" content="630">\n'
-        '  <meta property="og:image:alt" content="한목소리 — AI 6곳이 같은 1위를 꼽은 카테고리 · GenRank.com 주간 리포트">\n'
+        '  <meta property="og:image:alt" content="AI 라디오 — AI 6곳이 같은 1위를 꼽은 카테고리 · GenRank.com 주간 리포트">\n'
         '  <meta name="twitter:card" content="summary_large_image">\n'
         f'  <meta name="twitter:title" content="{esc(title)}">\n'
         f'  <meta name="twitter:description" content="{esc(desc)}">\n'
@@ -557,10 +557,10 @@ def masthead(prefix: str, current: str) -> str:
     return (
         '<header class="masthead">\n'
         '  <div class="wrap mast-top">\n'
-        f'    <a class="logo" href="{prefix}">한목소리</a>\n'
-        '    <span class="logo-sub">AI 6곳 합의·편차 주간 리포트</span>\n'
+        f'    <a class="logo" href="{prefix}">AI 라디오</a>\n'
+        '    <span class="logo-sub">GenRank.com 주간 순위 부록</span>\n'
         '    <nav class="nav" aria-label="화면 전환">\n'
-        f'      <a href="{prefix}"{cur("home")}>이번 주 리포트</a>\n'
+        f'      <a href="{prefix}"{cur("home")}>AI 라디오 홈</a>\n'
         f'      <a href="{prefix}b/"{cur("brands")}>브랜드 역검색</a>\n'
         f'      <a href="{prefix}w/"{cur("watch")}>관심 브랜드</a>\n'
         f'      <a href="{prefix}#diagnose">10초 진단</a>\n'
@@ -583,9 +583,9 @@ def footer_html(prefix: str, model: dict[str, Any]) -> str:
         f'    <p>원본 캐시 <a href="{prefix}data/latest.json">data/latest.json</a> · 질문 목록 <a href="{prefix}data/questions.json">data/questions.json</a> · '
         f'브랜드 색인 <a href="{prefix}data/brands.json">data/brands.json</a> · 카테고리 {esc(model["total"])}개 · 브랜드 {len(model["brands"])}개 (각 카테고리 상위 10위)</p>\n'
         '    <p class="small">순위는 AI 추천 빈도이며 품질·판매 순위가 아닙니다. GenRank 점수는 같은 카테고리·같은 주 안에서만 비교할 수 있습니다. '
-        '합의도 = 공통 1위를 꼽은 AI 수 ÷ 6 × 100, 편차 지수 = 100 − 합의도, 1위 분산 = AI 6곳이 꼽은 서로 다른 1위 브랜드 수, '
+        '공통 1위 비율 = 공통 1위를 꼽은 AI 수 ÷ 6 × 100, 갈림 정도 = 100 − 공통 1위 비율, 1위 분산 = AI 6곳이 꼽은 서로 다른 1위 브랜드 수, '
         '1·2위 격차 = (1위 점수 − 2위 점수) ÷ 1위 점수 × 100. 이 작품은 GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.</p>\n'
-        f'    <p class="small"><a href="{prefix}">이번 주 리포트</a> · <a href="{prefix}b/">브랜드 역검색</a> · <a href="{prefix}w/">관심 브랜드</a> · '
+        f'    <p class="small"><a href="{prefix}">AI 라디오 홈</a> · <a href="{prefix}b/">브랜드 역검색</a> · <a href="{prefix}w/">관심 브랜드</a> · '
         f'<a href="{prefix}sitemap.xml">sitemap.xml</a> · <a href="{prefix}README.md">README.md</a></p>\n'
         "  </div>\n"
         "</footer>\n"
@@ -631,7 +631,7 @@ def stackbar_html(cat: dict[str, Any]) -> str:
         cls = "on" if s.get("agrees") else "off"
         title = f"{s.get('name')}: {s.get('top_name') or '언급 없음'} ({s.get('mentions')}건)"
         segs.append(f'<i class="{cls}" title="{esc(title)}"></i>')
-    return '<div class="stackbar-lg" role="img" aria-label="AI 6곳 합의 막대">' + "".join(segs) + "</div>"
+    return '<div class="stackbar-lg" role="img" aria-label="AI 6곳 공통 1위 막대">' + "".join(segs) + "</div>"
 
 
 def stack_legend(cat: dict[str, Any]) -> str:
@@ -711,7 +711,7 @@ def build_insights_html(model: dict[str, Any]) -> str:
                 f'<span class="ib-lead">{_insight_cat_link(c)}</span>'
                 f'<span class="ib-cell">1위 {_insight_brand_link(f1.get("name") or "", n2s)} <span class="ib-score">{s1:,.2f}</span> '
                 f'vs 2위 {_insight_brand_link(f2.get("name") or "", n2s)} <span class="ib-score">{s2:,.2f}</span></span>'
-                f'<span class="ib-cell"><span class="ib-gap">{it["gap"]:.2f}% 차</span> · 합의 {a.get("count")}/{a.get("total")} · 1위 {a.get("distinct_tops")}갈래</span>'
+                f'<span class="ib-cell"><span class="ib-gap">{it["gap"]:.2f}% 차</span> · 공통 1위 {a.get("count")}/{a.get("total")} · 1위 {a.get("distinct_tops")}갈래</span>'
                 f'<span class="ib-src">{_insight_src(c, slug1)}</span>'
                 "</li>"
             )
@@ -725,7 +725,7 @@ def build_insights_html(model: dict[str, Any]) -> str:
             '</div></li>'
         )
 
-    # 03 — 만장일치 vs 0/6
+    # 03 — 6곳 모두 같은 1위 vs 0/6
     unan = ins["unanimous"]
     zero = ins["zero"]
     if unan or zero:
@@ -751,7 +751,7 @@ def build_insights_html(model: dict[str, Any]) -> str:
             '<li class="ib-item" id="ib-unanimous">'
             '<span class="ib-num">03</span>'
             '<div class="ib-main">'
-            f'<h3 class="ib-title">AI 6곳 <em>만장일치 {len(unan)}개</em> vs <em>공통 1위 없음 {len(zero)}개</em></h3>'
+            f'<h3 class="ib-title">AI 6곳 <em>6곳 모두 같은 1위 {len(unan)}개</em> vs <em>공통 1위 없음 {len(zero)}개</em></h3>'
             '<p class="ib-desc">6곳 모두가 같은 브랜드를 1위로 꼽은 카테고리는 순위가 안정적이고, 0/6 카테고리는 AI를 바꾸면 추천이 완전히 달라집니다.</p>'
             f'<ul class="ib-unanimous-list">{"".join(un_items)}</ul>'
             f'{zero_html}'
@@ -788,8 +788,8 @@ def build_insights_html(model: dict[str, Any]) -> str:
     return (
         '<section class="insights" id="insight-briefing" aria-labelledby="ib-heading">'
         '<header class="ib-head">'
-        '<span class="ib-kicker">인사이트 브리핑</span>'
-        '<h2 id="ib-heading">이 서비스에서만 한눈에 보이는 이번 주 발견 네 가지</h2>'
+        '<span class="ib-kicker">이번 주 발견</span>'
+        '<h2 id="ib-heading">이 서비스에서만 이 표에서만 보이는 이번 주 발견 네 가지</h2>'
         f'<span class="ib-week">측정 주 {esc(ins["week"] or "")} · 출처 GenRank.com API v2</span>'
         '</header>'
         f'<ol class="ib-list">{"".join(items)}</ol>'
@@ -835,15 +835,15 @@ def _diagnose_example_html(model: dict[str, Any]) -> str:
     d_detail = "; ".join(f"{n} → {t}" for n, t in dissent)
     if agrees == 6:
         verdict = (f'<strong>AI 6곳 중 0곳에서 밀리는 중</strong> — AI 6곳 모두 1위로 꼽은 브랜드는 ‘{esc(b["name"])}’입니다. '
-                   f'공통 1위 ‘{esc(consensus)}’(합의 {a.get("count")}/{a.get("total")}).')
+                   f'공통 1위 ‘{esc(consensus)}’(공통 1위 {a.get("count")}/{a.get("total")}).')
     elif agrees == 0:
         verdict = (f'<strong>AI 6곳 중 6곳에서 밀리는 중</strong> — AI 6곳 가운데 이 브랜드를 1위로 꼽은 곳이 없습니다. '
-                   f'공통 1위는 ‘{esc(consensus)}’(합의 {a.get("count")}/{a.get("total")}·{a.get("distinct_tops")}갈래)입니다.')
+                   f'공통 1위는 ‘{esc(consensus)}’(공통 1위 {a.get("count")}/{a.get("total")}·{a.get("distinct_tops")}갈래)입니다.')
     else:
         verdict = (
             f'<strong>AI 6곳 중 {6 - agrees}곳에서 밀리는 중</strong> — {agrees}곳이 1위로 꼽았고, '
             f'{len(dissent)}곳은 다른 브랜드를 꼽았습니다 ({esc(d_detail)}). '
-            f'공통 1위 ‘{esc(consensus)}’(합의 {a.get("count")}/{a.get("total")}·{a.get("distinct_tops")}갈래).'
+            f'공통 1위 ‘{esc(consensus)}’(공통 1위 {a.get("count")}/{a.get("total")}·{a.get("distinct_tops")}갈래).'
         )
     if agrees == 6:
         action = f'6곳 모두 1위 — 지금은 방어할 차례입니다. ‘{esc(c["name"])}’ 최근 4주 흐름과 AI별 언급 수를 확인하고, 다음 주에 1곳이라도 다른 브랜드를 꼽으면 이 진단을 다시 돌려 보세요.'
@@ -885,7 +885,7 @@ def build_diagnose_html(model: dict[str, Any]) -> str:
     examples = [
         ("서울아산병원", "1곳만 다른 1위"),
         ("다이렉트 결혼준비", "1/6 · ▲18"),
-        ("Stardew Valley", "6/6 만장일치"),
+        ("Stardew Valley", "6/6 6곳 모두 같은 1위"),
         ("쿠팡", "0.14% 차 2위"),
         ("뷰티 및 미용 서비스", "0/6"),
     ]
@@ -939,7 +939,7 @@ def build_home(model: dict[str, Any], css: str, js: str) -> str:
         idx_items.append(
             f'<li><span class="idx-n">{i:02d}</span>'
             f'<a href="{c["local_url"]}">{esc(c["name"])}</a>'
-            f'<span class="idx-dev" title="편차 지수">편차 {c["dev_idx"]}</span></li>'
+            f'<span class="idx-dev" title="갈림 정도">갈림 {c["dev_idx"]}</span></li>'
         )
     idx_html = "\n".join(idx_items)
 
@@ -961,7 +961,7 @@ def build_home(model: dict[str, Any], css: str, js: str) -> str:
             f'data-search="{search_attr}">'
             f'<td class="c-name"><a class="cat-link" href="{c["local_url"]}">{esc(c["name"])}</a><span class="c-key">{esc(c["key"])}</span></td>'
             f'<td class="c-bar">{agbar_html(c)}<span class="aglabel"><b>{esc(a.get("count"))}/{esc(a.get("total"))}</b> <span class="dist">· {esc(a.get("distinct_tops"))}갈래</span></span></td>'
-            f'<td class="c-score"><span class="dev">편차 {c["dev_idx"]}</span> / <span class="cons">합의 {c["cons_idx"]}</span></td>'
+            f'<td class="c-score"><span class="dev">갈림 {c["dev_idx"]}</span> / <span class="cons">공통 1위 {c["cons_idx"]}</span></td>'
             f'<td class="c-top"><a class="top-brand" href="b/{qseg(top_slug)}/">{esc(top.get("name"))}</a> {delta_html(top.get("rank", 1), top.get("previous_rank"))} '
             f'<a class="ext top-ext" href="{esc(genrank_entity_url(top_slug))}" target="_blank" rel="noopener" aria-label="{esc(top.get("name"))} GenRank.com 프로필">GenRank ↗</a></td>'
             f'<td class="c-gap">{esc(gap_txt)}</td>'
@@ -1038,7 +1038,7 @@ def build_home(model: dict[str, Any], css: str, js: str) -> str:
         '    <nav class="hero-toc" aria-label="이번 주 발견 바로가기"><span>이번 주 발견</span>'
         + (f'<a href="#ib-lone">01 1곳만 다른 답 {len(insights["lone"])}</a>' if insights["lone"] else "")
         + (f'<a href="#ib-close">02 1% 미만 격차 {len(insights["close"])}</a>' if insights["close"] else "")
-        + f'<a href="#ib-unanimous">03 만장일치 {model["unanimous_n"]} vs 0/6 {len(insights["zero"])}</a>'
+        + f'<a href="#ib-unanimous">03 6곳 모두 같은 1위 {model["unanimous_n"]} vs 0/6 {len(insights["zero"])}</a>'
         + (f'<a href="#ib-single">04 1/6 동의 {len(insights["single"])}</a>' if insights["single"] else "")
         + '<a href="#diagnose">10초 진단 ↓</a></nav>'
     )
@@ -1060,20 +1060,20 @@ def build_home(model: dict[str, Any], css: str, js: str) -> str:
         '      <details id="idx-details" open>\n'
         f'        <summary>빠른 카테고리 인덱스 ({model["total"]})</summary>\n'
         f'        <ol class="idx-list">\n{idx_html}\n        </ol>\n'
-        '        <p class="index-note">괄호 안 숫자는 편차 지수(100−합의도)입니다. 클수록 AI 6곳의 1위가 더 갈렸습니다.</p>\n'
+        '        <p class="index-note">괄호 안 숫자는 갈림 정도(100−공통 1위 비율)입니다. 클수록 AI 6곳의 1위가 더 갈렸습니다.</p>\n'
         '      </details>\n'
         '    </aside>\n'
         '    <div class="report">\n'
         '      <section class="sec" id="consensus-report">\n'
-        '        <h2 class="sec-title"><span class="sec-num">01</span> 합의·편차 리포트 — 40개 카테고리</h2>\n'
-        '        <p class="dek">AI 6곳 중 몇 곳이 같은 1위를 꼽았는지(<strong>합의도</strong>)와 얼마나 갈렸는지(<strong>편차 지수</strong>), '
+        '        <h2 class="sec-title"><span class="sec-num">01</span> 공통 1위·갈림 리포트 — 40개 카테고리</h2>\n'
+        '        <p class="dek">AI 6곳 중 몇 곳이 같은 1위를 꼽았는지(<strong>공통 1위 비율</strong>)와 얼마나 갈렸는지(<strong>갈림 정도</strong>), '
         '1위가 몇 갈래인지, GenRank 1·2위 점수 격차를 한 표로 비교합니다. 카테고리 이름은 상세 리포트로, '
         '‘공통 1위’ 브랜드 옆 ‘GenRank ↗’는 그 브랜드의 GenRank.com 프로필(/ko-kr/e/…), 맨 오른쪽 ‘GenRank ↗’는 해당 카테고리의 GenRank.com 원문(/ko-kr/c/…)으로 연결됩니다.</p>\n'
         '        <div class="toolbar">\n'
         '          <label class="search"><span class="skip">카테고리·브랜드 검색</span><input id="q" type="search" placeholder="카테고리·브랜드 검색 (예: 여행, Stardew Valley)" aria-label="카테고리·브랜드 검색"></label>\n'
         '          <div class="sort" role="group" aria-label="정렬">\n'
-        '            <button type="button" data-sort="deviation" aria-pressed="true">편차 큰 순</button>\n'
-        '            <button type="button" data-sort="consensus" aria-pressed="false">합의 높은 순</button>\n'
+        '            <button type="button" data-sort="deviation" aria-pressed="true">갈림 큰 순</button>\n'
+        '            <button type="button" data-sort="consensus" aria-pressed="false">공통 1위 높은 순</button>\n'
         '            <button type="button" data-sort="change" aria-pressed="false">순위 변동 큰 순</button>\n'
         '            <button type="button" data-sort="name" aria-pressed="false">이름순</button>\n'
         '          </div>\n'
@@ -1086,14 +1086,14 @@ def build_home(model: dict[str, Any], css: str, js: str) -> str:
         f'        <p class="result-count" id="row-count">{model["total"]} / {model["total"]}개 카테고리</p>\n'
         '        <div class="table-scroll">\n'
         '        <table id="cat-table" class="ledger wide-ledger">\n'
-        '          <thead><tr><th>카테고리</th><th>AI 6곳 합의 (6칸 = AI 6곳)</th><th>합의도 / 편차</th><th>공통 1위 · 지난주 대비</th><th>1·2위 격차</th><th class="num">질문 / 브랜드</th><th>GenRank.com</th></tr></thead>\n'
+        '          <thead><tr><th>카테고리</th><th>AI 6곳 공통 1위 (6칸 = AI 6곳)</th><th>공통 1위 비율 / 갈림</th><th>공통 1위 · 지난주 대비</th><th>1·2위 격차</th><th class="num">질문 / 브랜드</th><th>GenRank.com</th></tr></thead>\n'
         '          <tbody>\n'
         f'{rows_html}\n'
         '            <tr id="empty-row" class="empty-row" hidden><td colspan="7"><strong>‘검색어’</strong>와 맞는 카테고리가 없습니다. 카테고리 이름이나 상위 5개 브랜드 이름으로 찾을 수 있습니다. <button type="button" class="btn clear-search">검색어 지우기</button></td></tr>\n'
         '          </tbody>\n'
         '        </table>\n'
         '        </div>\n'
-        '        <p class="note">합의도 = 공통 1위를 꼽은 AI 수 ÷ 6 × 100 (정수 반올림) · 편차 지수 = 100 − 합의도 · 1위 분산 = AI 6곳이 꼽은 서로 다른 1위 브랜드 수 · '
+        '        <p class="note">공통 1위 비율 = 공통 1위를 꼽은 AI 수 ÷ 6 × 100 (정수 반올림) · 갈림 정도 = 100 − 공통 1위 비율 · 1위 분산 = AI 6곳이 꼽은 서로 다른 1위 브랜드 수 · '
         '1·2위 격차 = (1위 점수 − 2위 점수) ÷ 1위 점수 × 100. 6칸 막대는 왼쪽부터 GPT-6 Luna · Naver AI Briefing · Claude Haiku 5.5 · Gemini 3.5 Flash-Lite · Google AI Overviews · Naver AI Tab 순서이며, 초록은 공통 1위와 같은 선택, 주황은 다른 선택입니다.</p>\n'
         '      </section>\n'
         '      <section class="sec" id="ai-panel">\n'
@@ -1117,13 +1117,13 @@ def build_home(model: dict[str, Any], css: str, js: str) -> str:
         '      </section>\n'
         '      <section class="sec" id="analysis-flow">\n'
         '        <h2 class="sec-title"><span class="sec-num">04</span> 하나의 분석 흐름 — 발견 → 검증 → 추적 → 내보내기</h2>\n'
-        '        <p class="dek">이번 주 리포트에서 눈에 띄는 카테고리를 찾고, 그 안의 브랜드를 브랜드 리포트에서 확인한 뒤, 관심 브랜드로 담아 주간 추적으로 이어 가고, CSV·마크다운으로 보고서에 붙입니다.</p>\n'
+        '        <p class="dek">AI 라디오 홈에서 눈에 띄는 카테고리를 찾고, 그 안의 브랜드를 브랜드 리포트에서 확인한 뒤, 관심 브랜드로 담아 주간 추적으로 이어 가고, CSV·마크다운으로 보고서에 붙입니다.</p>\n'
         '        <ol class="flow">\n'
-        '          <li><span class="n">01</span><div><b>발견 — 인사이트 브리핑 · 10초 진단</b><div class="hint">맨 위 인사이트 브리핑에서 ‘1곳만 다른 답’, ‘1% 미만 격차’, ‘만장일치 vs 0/6’을 먼저 보고, 10초 진단에 내 브랜드·카테고리를 넣어 AI 6곳 중 몇 곳에서 밀리는지와 바로 할 일을 확인합니다.</div></div></li>\n'
-        '          <li><span class="n">02</span><div><b>검증 — 합의·편차 리포트와 카테고리 리포트</b><div class="hint">40개 카테고리 표에서 편차 지수가 큰 곳부터 보고, 카테고리 리포트에서 AI 6곳의 1위 선택과 최근 4주 언급 수 인라인 바, GenRank.com 상위 10위, 질문별 페이지, API 응답 대조표를 확인합니다.</div></div></li>\n'
+        '          <li><span class="n">01</span><div><b>발견 — 이번 주 발견 · 10초 진단</b><div class="hint">맨 위 이번 주 발견에서 ‘1곳만 다른 답’, ‘1% 미만 격차’, ‘6곳 모두 같은 1위 vs 0/6’을 먼저 보고, 10초 진단에 내 브랜드·카테고리를 넣어 AI 6곳 중 몇 곳에서 밀리는지와 바로 할 일을 확인합니다.</div></div></li>\n'
+        '          <li><span class="n">02</span><div><b>검증 — 공통 1위·갈림 리포트와 카테고리 리포트</b><div class="hint">40개 카테고리 표에서 갈림 정도가 큰 곳부터 보고, 카테고리 리포트에서 AI 6곳의 1위 선택과 최근 4주 언급 수 인라인 바, GenRank.com 상위 10위, 질문별 페이지, API 응답 대조표를 확인합니다.</div></div></li>\n'
         '          <li><span class="n">03</span><div><b>추적 — 브랜드 역검색 · 관심 브랜드 보드</b><div class="hint">브랜드 이름 하나로 40개 카테고리에서의 위치와 AI 6곳별 순위를 확인하고, ‘＋ 관심 브랜드에 담기’로 담아 두면 관심 브랜드 보드에서 주간 요약 문장과 CSV를 만들어 줍니다.</div>'
         '            <div class="flow-act"><a class="btn" href="b/">브랜드 역검색 (387개 브랜드) →</a><a class="btn" href="w/">관심 브랜드 보드 →</a></div></div></li>\n'
-        '          <li><span class="n">04</span><div><b>내보내기 — CSV · 마크다운 보고서</b><div class="hint">현재 검색·정렬 결과를 CSV로 저장하거나, 이번 주 리포트 전체를 마크다운으로 복사해 보고서·메모에 붙입니다.</div>'
+        '          <li><span class="n">04</span><div><b>내보내기 — CSV · 마크다운 보고서</b><div class="hint">현재 검색·정렬 결과를 CSV로 저장하거나, AI 라디오 홈 전체를 마크다운으로 복사해 보고서·메모에 붙입니다.</div>'
         '            <div class="flow-act"><button type="button" class="btn js-csv-home">40개 카테고리 CSV</button><button type="button" class="btn js-md-home">마크다운 리포트 복사</button></div></div></li>\n'
         '        </ol>\n'
         '      </section>\n'
@@ -1135,18 +1135,18 @@ def build_home(model: dict[str, Any], css: str, js: str) -> str:
     jsonld = json.dumps({
         "@context": "https://schema.org",
         "@type": "WebSite",
-        "name": "한목소리",
+        "name": "AI 라디오",
         "url": SITE + "/",
-        "description": "GenRank.com API v2 데이터로 AI 6곳이 같은 1위를 꼽은 카테고리와 편차를 매주 정리하는 리포트",
+        "description": "GenRank.com API v2 데이터로 AI 6곳이 같은 1위를 꼽은 카테고리와 갈림를 매주 정리하는 리포트",
         "inLanguage": "ko",
         "about": "GenRank.com",
     }, ensure_ascii=False, separators=(",", ":"))
 
-    title = f"한목소리 — AI 6곳이 같은 1위를 꼽은 카테고리 ({fmt_week(week)})"
+    title = f"AI 라디오 — AI 6곳이 같은 1위를 꼽은 카테고리 ({fmt_week(week)})"
     desc = (
         f"{fmt_week(week)} GenRank.com 데이터로 AI 6곳(GPT-6 Luna, Naver AI Briefing, Claude Haiku 5.5, "
         "Gemini 3.5 Flash-Lite, Google AI Overviews, Naver AI Tab)이 같은 1위를 꼽은 카테고리와 갈린 카테고리를 "
-        "합의도·편차 지수로 비교하는 주간 리포트. 40개 카테고리 표, 급등락·신규 진입, 브랜드 역검색, 관심 브랜드 보드, CSV·마크다운 내보내기. 출처: GenRank.com"
+        "공통 1위 비율·갈림 정도로 비교하는 주간 리포트. 40개 카테고리 표, 급등락·신규 진입, 브랜드 역검색, 관심 브랜드 보드, CSV·마크다운 내보내기. 출처: GenRank.com"
     )
     return page_shell(model=model, page="home", title=title, desc=desc, canonical=page_url("home"), prefix="",
                       nav_current="home", body=body, inline_css=css, inline_js=js, jsonld=jsonld)
@@ -1182,7 +1182,7 @@ def category_ai_table(cat: dict[str, Any], prefix: str) -> str:
         )
     return (
         '<div class="table-card"><table class="data min-w">\n'
-        '  <thead><tr><th>AI 서비스</th><th>1위로 꼽은 브랜드</th><th>최근 4주 언급 수 (인라인 바)</th><th>합의</th></tr></thead>\n'
+        '  <thead><tr><th>AI 서비스</th><th>1위로 꼽은 브랜드</th><th>최근 4주 언급 수 (인라인 바)</th><th>공통 1위</th></tr></thead>\n'
         f'  <tbody>\n{chr(10).join(rows)}\n  </tbody>\n'
         "</table></div>"
     )
@@ -1279,7 +1279,7 @@ def category_api_compare_table(cat: dict[str, Any], model: dict[str, Any]) -> st
     rows.append((
         f"GET {base}/matrix?language=ko&amp;limit=10 → surfaces[]",
         f'name: {surf_names} / weight: {weights}',
-        "AI 6곳 카드의 서비스 이름·가중치, 합의도/편차 지수의 분모(6곳)",
+        "AI 6곳 카드의 서비스 이름·가중치, 공통 1위 비율/갈림 정도의 분모(6곳)",
     ))
     if row0:
         rows.append((
@@ -1295,8 +1295,8 @@ def category_api_compare_table(cat: dict[str, Any], model: dict[str, Any]) -> st
         ))
     rows.append((
         f"GET {base}/matrix → window / agreement",
-        f'window={mx.get("window")} / 합의 {cat.get("agreement", {}).get("count")}/{cat.get("agreement", {}).get("total")}, distinct_tops={cat.get("agreement", {}).get("distinct_tops")}',
-        f'최근 4주({esc((mx.get("window") or {}).get("from_week"))}~{esc((mx.get("window") or {}).get("to_week"))}) 언급 수 · 합의 {cat.get("agreement", {}).get("count")}/{cat.get("agreement", {}).get("total")} · 1위 {cat.get("agreement", {}).get("distinct_tops")}갈래 · 합의도 {cat["cons_idx"]} · 편차 지수 {cat["dev_idx"]}',
+        f'window={mx.get("window")} / 공통 1위 {cat.get("agreement", {}).get("count")}/{cat.get("agreement", {}).get("total")}, distinct_tops={cat.get("agreement", {}).get("distinct_tops")}',
+        f'최근 4주({esc((mx.get("window") or {}).get("from_week"))}~{esc((mx.get("window") or {}).get("to_week"))}) 언급 수 · 공통 1위 {cat.get("agreement", {}).get("count")}/{cat.get("agreement", {}).get("total")} · 1위 {cat.get("agreement", {}).get("distinct_tops")}갈래 · 공통 1위 비율 {cat["cons_idx"]} · 갈림 정도 {cat["dev_idx"]}',
     ))
     rows.append((
         f"GET {base}/history?language=ko&amp;weeks=4&amp;top=3",
@@ -1344,7 +1344,7 @@ def build_category_page(model: dict[str, Any], cat: dict[str, Any], prefix: str 
         )
     gap_txt = f'{cat["gap_pct"]:.1f}%' if cat.get("gap_pct") is not None else "—"
     verdict_extra = (
-        f' 합의도 <b>{cat["cons_idx"]}</b> · 편차 지수 <b>{cat["dev_idx"]}</b> · '
+        f' 공통 1위 비율 <b>{cat["cons_idx"]}</b> · 갈림 정도 <b>{cat["dev_idx"]}</b> · '
         f'GenRank 1위 {esc(top.get("name"))}({esc(f"{top.get("score"):.2f}" if isinstance(top.get("score"), (int, float)) else top.get("score"))})'
         + (f' vs 2위 {esc(second.get("name"))}({esc(f"{second.get("score"):.2f}" if isinstance(second.get("score"), (int, float)) else second.get("score"))})의 점수 격차 <b>{gap_txt}</b>' if second else "")
         + "."
@@ -1380,7 +1380,7 @@ def build_category_page(model: dict[str, Any], cat: dict[str, Any], prefix: str 
 
     body = (
         '<main id="main" class="wrap">\n'
-        f'  <nav class="crumb" aria-label="breadcrumb"><a href="{prefix}">이번 주 리포트</a> / <a href="{prefix}#consensus-report">카테고리</a> / {esc(cat["name"])}</nav>\n'
+        f'  <nav class="crumb" aria-label="breadcrumb"><a href="{prefix}">AI 라디오 홈</a> / <a href="{prefix}#consensus-report">카테고리</a> / {esc(cat["name"])}</nav>\n'
         '  <header class="page-head">\n'
         f'    <p class="kicker">카테고리 리포트 · {esc(fmt_week(week))} ({esc(week)})</p>\n'
         f'    <h1>{esc(cat["name"])}</h1>\n'
@@ -1397,7 +1397,7 @@ def build_category_page(model: dict[str, Any], cat: dict[str, Any], prefix: str 
         '    </div>\n'
         '    <p id="stale-note" class="notice" role="status" hidden></p>\n'
         '  </header>\n'
-        '  <h2 class="subhead"><span class="sub-num">01</span>AI 6곳 합의 — 누가 무엇을 1위로 꼽았나</h2>\n'
+        '  <h2 class="subhead"><span class="sub-num">01</span>AI 6곳 공통 1위 — 누가 무엇을 1위로 꼽았나</h2>\n'
         '  <p class="dek">AI 6곳 각각이 최근 4주(표면별 언급 수) 가장 많이 언급한 브랜드입니다. 인라인 바는 가장 큰 값 대비 비율이고, '
         '‘✓ 공통 1위’는 GenRank 종합 1위 브랜드와 같은 선택을 뜻합니다. 브랜드를 누르면 브랜드 리포트로, ‘GenRank ↗’는 해당 브랜드의 GenRank.com 프로필로 갑니다.</p>\n'
         f'  {category_ai_table(cat, prefix)}\n'
@@ -1427,22 +1427,22 @@ def build_category_page(model: dict[str, Any], cat: dict[str, Any], prefix: str 
         '  </div>\n'
         '  <h2 class="subhead"><span class="sub-num">06</span>이번 주 다른 카테고리</h2>\n'
         f'  <p class="note">{other_links}</p>\n'
-        f'  <p class="note"><a href="{prefix}">← 이번 주 리포트로 돌아가기</a></p>\n'
+        f'  <p class="note"><a href="{prefix}">← AI 라디오 홈로 돌아가기</a></p>\n'
         '  <script type="application/json" id="page-data">' + page_data_json + "</script>\n"
         "</main>\n"
     )
 
-    title = f"{cat['name']} — AI 6곳 합의 {count}/{total} · 편차 {cat['dev_idx']} | 한목소리"
+    title = f"{cat['name']} — AI 6곳 공통 1위 {count}/{total} · 갈림 {cat['dev_idx']} | AI 라디오"
     desc = (
         f"{fmt_week(week)} GenRank.com ‘{cat['name']}’ 순위. AI 6곳 중 {count}곳이 {consensus}를 1위로 꼽았고"
-        f"(합의도 {cat['cons_idx']} · 편차 {cat['dev_idx']} · 1위 {distinct}갈래) 지난주 대비 변동, 상위 10위, 최근 4주 흐름, 질문, API 대조표를 담았습니다. 출처: GenRank.com"
+        f"(공통 1위 비율 {cat['cons_idx']} · 갈림 {cat['dev_idx']} · 1위 {distinct}갈래) 지난주 대비 변동, 상위 10위, 최근 4주 흐름, 질문, API 대조표를 담았습니다. 출처: GenRank.com"
     )
     jsonld = json.dumps({
         "@context": "https://schema.org", "@type": "Article",
-        "headline": f"{cat['name']} — AI 6곳 합의·편차 리포트",
+        "headline": f"{cat['name']} — AI 6곳 공통 1위·갈림 리포트",
         "description": desc, "url": cat["abs_url"], "inLanguage": "ko",
         "datePublished": model.get("gen_iso") or None, "dateModified": model.get("gen_iso") or None,
-        "isPartOf": {"@type": "WebSite", "name": "한목소리", "url": SITE + "/"},
+        "isPartOf": {"@type": "WebSite", "name": "AI 라디오", "url": SITE + "/"},
         "about": {"@type": "Dataset", "name": "GenRank.com", "url": "https://www.genrank.com"},
     }, ensure_ascii=False, separators=(",", ":"))
 
@@ -1513,7 +1513,7 @@ def build_brand_page(model: dict[str, Any], b: dict[str, Any], prefix: str = "..
             f'  <h3><a href="{prefix}c/{qseg(c["key"])}/">{esc(c["name"])}</a> '
             f'<a class="ext" href="{esc(genrank_cat_url(c["key"]))}" target="_blank" rel="noopener">GenRank.com 카테고리 ↗</a></h3>\n'
             f'  <p class="bc-meta">종합 <b>{esc(c["rank"])}위</b> {delta_html(c["rank"], c.get("previous_rank"))} · GenRank {score}점 · '
-            f'공통 1위 {esc(c["consensus"])} ({esc(ag.get("count"))}/{esc(ag.get("total"))}) · 합의도 {esc(c.get("cons_idx"))} · 편차 {esc(c.get("dev_idx"))}</p>\n'
+            f'공통 1위 {esc(c["consensus"])} ({esc(ag.get("count"))}/{esc(ag.get("total"))}) · 공통 1위 비율 {esc(c.get("cons_idx"))} · 갈림 {esc(c.get("dev_idx"))}</p>\n'
             f'  <p class="bc-note">{esc(note)}</p>\n'
             '  <div class="table-scroll"><table class="data min-w"><thead><tr><th>AI 서비스</th><th class="num">최근 4주 언급 수</th><th class="num">이 카테고리 상위 10위 안 순위</th><th>판정</th></tr></thead>\n'
             f'    <tbody>{"".join(ai_rows)}</tbody></table></div>\n'
@@ -1524,7 +1524,7 @@ def build_brand_page(model: dict[str, Any], b: dict[str, Any], prefix: str = "..
 
     body = (
         '<main id="main" class="wrap">\n'
-        f'  <nav class="crumb" aria-label="breadcrumb"><a href="{prefix}">이번 주 리포트</a> / <a href="{prefix}b/">브랜드 역검색</a> / {esc(name)}</nav>\n'
+        f'  <nav class="crumb" aria-label="breadcrumb"><a href="{prefix}">AI 라디오 홈</a> / <a href="{prefix}b/">브랜드 역검색</a> / {esc(name)}</nav>\n'
         '  <header class="page-head">\n'
         f'    <p class="kicker">브랜드 리포트 · {esc(fmt_week(week))} ({esc(week)}) · GenRank.com 프로필</p>\n'
         f'    <h1>{esc(name)}</h1>\n'
@@ -1545,11 +1545,11 @@ def build_brand_page(model: dict[str, Any], b: dict[str, Any], prefix: str = "..
         f'  <pre id="brand-md" class="md-block">{esc(md)}</pre>\n'
         '  <h2 class="subhead"><span class="sub-num">02</span>카테고리별 순위와 AI 6곳별 위치</h2>\n'
         f'  {"".join(blocks)}\n'
-        f'  <p class="note"><a href="{prefix}b/">← 브랜드 역검색으로 돌아가기</a> · <a href="{prefix}">이번 주 리포트 →</a></p>\n'
+        f'  <p class="note"><a href="{prefix}b/">← 브랜드 역검색으로 돌아가기</a> · <a href="{prefix}">AI 라디오 홈 →</a></p>\n'
         "</main>\n"
     )
 
-    title = f"{name} — AI 6곳 언급 순위 · {b['cats'][0]['name']} {b['cats'][0]['rank']}위 | 한목소리" if b["cats"] else f"{name} | 한목소리"
+    title = f"{name} — AI 6곳 언급 순위 · {b['cats'][0]['name']} {b['cats'][0]['rank']}위 | AI 라디오" if b["cats"] else f"{name} | AI 라디오"
     first = b["cats"][0] if b["cats"] else {}
     desc = (
         f"{fmt_week(week)} GenRank.com 기준 ‘{name}’은(는) {first.get('name', '')} 카테고리 종합 {first.get('rank', '')}위, "
@@ -1558,7 +1558,7 @@ def build_brand_page(model: dict[str, Any], b: dict[str, Any], prefix: str = "..
     jsonld = json.dumps({
         "@context": "https://schema.org", "@type": "WebPage",
         "name": f"{name} — 브랜드 리포트", "url": page_url("brand", slug), "inLanguage": "ko",
-        "isPartOf": {"@type": "WebSite", "name": "한목소리", "url": SITE + "/"},
+        "isPartOf": {"@type": "WebSite", "name": "AI 라디오", "url": SITE + "/"},
         "about": {"@type": "Thing", "name": name, "sameAs": genrank_entity_url(slug)},
     }, ensure_ascii=False, separators=(",", ":"))
     return page_shell(model=model, page="brand", title=title, desc=desc, canonical=page_url("brand", slug), prefix=prefix,
@@ -1591,7 +1591,7 @@ def build_brands_index(model: dict[str, Any], prefix: str = "../") -> str:
     rows_html = "\n".join(rows)
     body = (
         '<main id="main" class="wrap">\n'
-        f'  <nav class="crumb" aria-label="breadcrumb"><a href="{prefix}">이번 주 리포트</a> / 브랜드 역검색</nav>\n'
+        f'  <nav class="crumb" aria-label="breadcrumb"><a href="{prefix}">AI 라디오 홈</a> / 브랜드 역검색</nav>\n'
         '  <header class="page-head">\n'
         f'    <p class="kicker">브랜드 역검색 · {esc(fmt_week(model["week"]))} ({esc(model["week"])})</p>\n'
         '    <h1>브랜드 역검색</h1>\n'
@@ -1616,7 +1616,7 @@ def build_brands_index(model: dict[str, Any], prefix: str = "../") -> str:
         f'브랜드 색인 <a href="{prefix}data/brands.json">data/brands.json</a> · 출처: GenRank.com</p>\n'
         "</main>\n"
     )
-    title = f"브랜드 역검색 — {len(brands)}개 브랜드의 AI 6곳 언급 순위 | 한목소리"
+    title = f"브랜드 역검색 — {len(brands)}개 브랜드의 AI 6곳 언급 순위 | AI 라디오"
     desc = (
         f"{fmt_week(model['week'])} GenRank.com 기준 40개 카테고리 상위 10위 {len(brands)}개 브랜드를 이름으로 찾는 브랜드 역검색. "
         "어느 카테고리에서 몇 위이고 AI 6곳 중 몇 곳이 1위로 꼽았는지, GenRank.com 프로필 링크까지 확인합니다. 출처: GenRank.com"
@@ -1644,17 +1644,17 @@ def build_question_page(model: dict[str, Any], cat: dict[str, Any], q: dict[str,
     )
     body = (
         '<main id="main" class="wrap">\n'
-        f'  <nav class="crumb" aria-label="breadcrumb"><a href="{prefix}">이번 주 리포트</a> / <a href="{prefix}c/{qseg(cat["key"])}/">{esc(cat["name"])}</a> / 질문</nav>\n'
+        f'  <nav class="crumb" aria-label="breadcrumb"><a href="{prefix}">AI 라디오 홈</a> / <a href="{prefix}c/{qseg(cat["key"])}/">{esc(cat["name"])}</a> / 질문</nav>\n'
         '  <header class="page-head">\n'
         f'    <p class="kicker">질문 페이지 · 카테고리 <a href="{prefix}c/{qseg(cat["key"])}/">{esc(cat["name"])}</a> · {esc(fmt_week(week))}</p>\n'
         f'    <h1>{esc(q.get("text"))}</h1>\n'
         f'    <p class="page-meta">질문 slug <span class="code">{esc(q.get("slug"))}</span> · 질문 랭킹 점수 {esc(q.get("rank_score"))} · '
         f'카테고리 질문 {esc(cat.get("questions"))}개 · 측정 주 {esc(fmt_week(week))} · '
         f'<a class="ext" href="{esc(genrank_question_url(q.get("slug")))}" target="_blank" rel="noopener">GenRank.com에서 이 질문 결과 보기 ↗</a></p>\n'
-        f'    <p class="verdict-line">{verdict} <span class="hint">({esc(cat["name"])} 카테고리 · 합의도 {cat["cons_idx"]} · 편차 지수 {cat["dev_idx"]})</span></p>\n'
+        f'    <p class="verdict-line">{verdict} <span class="hint">({esc(cat["name"])} 카테고리 · 공통 1위 비율 {cat["cons_idx"]} · 갈림 정도 {cat["dev_idx"]})</span></p>\n'
         '    <p id="stale-note" class="notice" role="status" hidden></p>\n'
         '  </header>\n'
-        '  <h2 class="subhead"><span class="sub-num">01</span>이 질문이 속한 카테고리의 AI 6곳 합의</h2>\n'
+        '  <h2 class="subhead"><span class="sub-num">01</span>이 질문이 속한 카테고리의 AI 6곳 공통 1위</h2>\n'
         '  <p class="dek">GenRank.com은 이 질문을 ‘' + esc(cat["name"]) + '’ 카테고리에 묶어 매주 6개 AI 서비스에 묻습니다. 아래는 그 카테고리의 이번 주 AI별 1위 선택과 언급 수입니다.</p>\n'
         f'  {category_ai_table(cat, prefix)}\n'
         '  <h2 class="subhead"><span class="sub-num">02</span>GenRank.com 이번 주 순위 (상위 10)</h2>\n'
@@ -1671,12 +1671,12 @@ def build_question_page(model: dict[str, Any], cat: dict[str, Any], q: dict[str,
         '    </div>\n'
         '  </div>\n'
         + (f'  <h2 class="subhead"><span class="sub-num">03</span>같은 카테고리의 다른 질문</h2>\n  <ul class="q-list">{other_html}</ul>\n' if other_html else "")
-        + f'  <p class="note"><a href="{prefix}">← 이번 주 리포트로 돌아가기</a></p>\n'
+        + f'  <p class="note"><a href="{prefix}">← AI 라디오 홈로 돌아가기</a></p>\n'
         "</main>\n"
     )
-    title = f"{q.get('text')} — {cat['name']} AI 6곳 합의 {count}/{total} | 한목소리"
+    title = f"{q.get('text')} — {cat['name']} AI 6곳 공통 1위 {count}/{total} | AI 라디오"
     desc = (
-        f"{fmt_week(week)} GenRank.com 질문 ‘{q.get('text')}’이(가) 속한 ‘{cat['name']}’ 카테고리의 AI 6곳 합의 {count}/{total}, "
+        f"{fmt_week(week)} GenRank.com 질문 ‘{q.get('text')}’이(가) 속한 ‘{cat['name']}’ 카테고리의 AI 6곳 공통 1위 {count}/{total}, "
         f"1위 {consensus}, 상위 10위와 AI별 언급 수. 출처: GenRank.com"
     )
     return page_shell(model=model, page="question", title=title, desc=desc, canonical=page_url("question", q.get("slug")),
@@ -1688,7 +1688,7 @@ def build_question_page(model: dict[str, Any], cat: dict[str, Any], q: dict[str,
 def build_watch_page(model: dict[str, Any], prefix: str = "../") -> str:
     body = (
         '<main id="main" class="wrap">\n'
-        f'  <nav class="crumb" aria-label="breadcrumb"><a href="{prefix}">이번 주 리포트</a> / 관심 브랜드</nav>\n'
+        f'  <nav class="crumb" aria-label="breadcrumb"><a href="{prefix}">AI 라디오 홈</a> / 관심 브랜드</nav>\n'
         '  <header class="page-head">\n'
         f'    <p class="kicker">관심 브랜드 보드 · {esc(fmt_week(model["week"]))} ({esc(model["week"])})</p>\n'
         '    <h1>관심 브랜드 보드</h1>\n'
@@ -1711,7 +1711,7 @@ def build_watch_page(model: dict[str, Any], prefix: str = "../") -> str:
         '  </div>\n'
         "</main>\n"
     )
-    title = "관심 브랜드 보드 — 주간 순위·변동·AI별 위치 | 한목소리"
+    title = "관심 브랜드 보드 — 주간 순위·변동·AI별 위치 | AI 라디오"
     desc = (
         "GenRank.com 데이터로 관심 브랜드의 이번 주 순위·전주 대비 변동·AI 6곳별 언급 순위를 모아 보고, "
         "보고서용 요약 문장·마크다운·CSV로 내보내는 관심 브랜드 보드. 목록은 브라우저에만 저장됩니다. 출처: GenRank.com"
@@ -1730,17 +1730,17 @@ def build_404(model: dict[str, Any]) -> str:
         '    <h1>요청한 주소의 리포트가 없습니다</h1>\n'
         '    <p class="verdict-line">주소가 바뀌었거나 이번 주 동기화에 없는 카테고리·브랜드·질문일 수 있습니다.</p>\n'
         '    <div class="action-row">'
-        '      <a class="btn solid" href="/JangHoIk1/hanmoksori/">이번 주 리포트로 돌아가기 →</a>'
+        '      <a class="btn solid" href="/JangHoIk1/hanmoksori/">AI 라디오 홈로 돌아가기 →</a>'
         '      <a class="btn" href="/JangHoIk1/hanmoksori/b/">브랜드 역검색</a>'
         '      <a class="btn" href="/JangHoIk1/hanmoksori/w/">관심 브랜드 보드</a>'
         '    </div>\n'
         '  </header>\n'
-        '  <p class="note">이번 주 리포트는 <a href="/JangHoIk1/hanmoksori/">홈</a>에서, 40개 카테고리는 <a href="/JangHoIk1/hanmoksori/#consensus-report">합의·편차 표</a>에서, '
+        '  <p class="note">AI 라디오 홈는 <a href="/JangHoIk1/hanmoksori/">홈</a>에서, 40개 카테고리는 <a href="/JangHoIk1/hanmoksori/#consensus-report">공통 1위·갈림 표</a>에서, '
         '387개 브랜드는 <a href="/JangHoIk1/hanmoksori/b/">브랜드 역검색</a>에서 찾을 수 있습니다. 데이터 출처: GenRank.com</p>\n'
         '</main>\n'
     )
-    return page_shell(model=model, page="notfound", title="페이지를 찾을 수 없습니다 — 한목소리",
-                      desc="요청한 주소의 한목소리 리포트를 찾을 수 없습니다. 이번 주 리포트와 브랜드 역검색으로 이동하세요.",
+    return page_shell(model=model, page="notfound", title="페이지를 찾을 수 없습니다 — AI 라디오",
+                      desc="요청한 주소의 AI 라디오 리포트를 찾을 수 없습니다. AI 라디오 홈와 브랜드 역검색으로 이동하세요.",
                       canonical=SITE + "/404.html", prefix="/JangHoIk1/hanmoksori/", nav_current="", body=body)
 
 
