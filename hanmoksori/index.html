@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>한목소리 — AI 6곳이 같은 1위를 꼽은 카테고리</title>
+  <meta name="description" content="GenRank.com 데이터로 AI 6곳(ChatGPT, Claude, Gemini, 네이버 AI, 구글 AI 개요)이 가장 많이 언급한 브랜드가 일치하는지 매주 확인하는 웹 앱. 출처: GenRank.com">
+  <meta name="theme-color" content="#1f3d2b">
+  <meta property="og:title" content="한목소리 — AI 6곳이 같은 1위를 꼽은 카테고리">
+  <meta property="og:description" content="AI에게 물어보기 전에, 어느 AI에게 물어도 같은 답이 나오는지 먼저 확인하세요. 출처: GenRank.com">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#/" aria-label="한목소리 홈">
+        <span class="brand-mark" aria-hidden="true">6</span>
+        <span class="brand-name">한목소리</span>
+      </a>
+      <p class="tagline">AI 6곳이 같은 1위를 꼽은 카테고리만 골라 보여 드립니다.</p>
+    </div>
+  </header>
+
+  <main id="app" class="wrap" aria-live="polite">
+    <noscript>
+      <p class="state">이 화면을 보려면 자바스크립트를 켜 주세요.</p>
+    </noscript>
+    <div id="loading" class="state">데이터를 불러오는 중…</div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p>데이터 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a> API v2 · 측정 주 <span id="foot-week">—</span></p>
+      <p class="small">GenRank.com 개발·영상 공모전 2027 출품작 · 순위는 GenRank.com이 AI 서비스 6곳에 같은 질문을 하고 답변에 나온 브랜드를 센 결과입니다.</p>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
