@@ -1,0 +1,106 @@
+{
+ "meta": {
+  "api_version": "v2",
+  "language": "ko",
+  "scope": "national",
+  "region_id": null,
+  "methodology_version": "7.2",
+  "week_start": "2026-12-20",
+  "measured_at": null,
+  "generated_at": "2026-12-21T05:47:06.966Z"
+ },
+ "category": {
+  "key": "places-travel",
+  "name_ko": "여행지 및 관광",
+  "name_en": "Destinations & Tourism",
+  "level": 2,
+  "geo_mode": null
+ },
+ "week_start": "2026-12-20",
+ "previous_week": "2026-12-13",
+ "methodology_version": "7.2",
+ "total": 1843,
+ "offset": 0,
+ "rankings": [
+  {
+   "id": "be239a1b-395a-43d6-b4bd-45a69209da7b",
+   "slug": "일본",
+   "name": "일본",
+   "rank": 1,
+   "score": 396.7174,
+   "previous_rank": 1
+  },
+  {
+   "id": "73721fd0-5804-4b1a-a840-008ae82800cd",
+   "slug": "베트남",
+   "name": "베트남",
+   "rank": 2,
+   "score": 331.761,
+   "previous_rank": 2
+  },
+  {
+   "id": "7a2778f5-1d30-436a-b991-551b03d49503",
+   "slug": "태국",
+   "name": "태국",
+   "rank": 3,
+   "score": 252.332,
+   "previous_rank": 3
+  },
+  {
+   "id": "2c28397e-59c3-42c6-8e00-15149aa9da03",
+   "slug": "몰디브",
+   "name": "몰디브",
+   "rank": 4,
+   "score": 241.1564,
+   "previous_rank": 4
+  },
+  {
+   "id": "3ac3ce7a-c3e8-4344-9567-30ee1b39bea9",
+   "slug": "제주",
+   "name": "제주",
+   "rank": 5,
+   "score": 219.351,
+   "previous_rank": 5
+  },
+  {
+   "id": "2ee93fb2-3f8d-43f4-8c45-ad7a2f8c345c",
+   "slug": "설악산",
+   "name": "설악산",
+   "rank": 6,
+   "score": 211.0979,
+   "previous_rank": 7
+  },
+  {
+   "id": "23b10a4d-d961-478f-88af-7896235b27f8",
+   "slug": "대만",
+   "name": "대만",
+   "rank": 7,
+   "score": 200.5894,
+   "previous_rank": 6
+  },
+  {
+   "id": "793cece5-5004-4587-9ae0-687110edb01e",
+   "slug": "이탈리아",
+   "name": "이탈리아",
+   "rank": 8,
+   "score": 193.0623,
+   "previous_rank": 8
+  },
+  {
+   "id": "a2aca7a8-9cea-4107-a455-2c296c9ea9f7",
+   "slug": "옐로스톤-국립공원",
+   "name": "옐로스톤 국립공원",
+   "rank": 9,
+   "score": 180.567,
+   "previous_rank": 10
+  },
+  {
+   "id": "bbaac6e1-7881-4f80-9f2c-331036eefe53",
+   "slug": "지리산",
+   "name": "지리산",
+   "rank": 10,
+   "score": 159.8356,
+   "previous_rank": 9
+  }
+ ]
+}

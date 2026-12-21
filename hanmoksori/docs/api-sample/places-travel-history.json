@@ -1,0 +1,161 @@
+{
+ "meta": {
+  "api_version": "v2",
+  "language": "ko",
+  "scope": "national",
+  "region_id": null,
+  "methodology_version": "7.2",
+  "week_start": "2026-12-20",
+  "measured_at": null,
+  "generated_at": "2026-12-21T05:47:14.189Z"
+ },
+ "category": {
+  "key": "places-travel",
+  "name_ko": "여행지 및 관광",
+  "name_en": "Destinations & Tourism",
+  "level": 2,
+  "geo_mode": null
+ },
+ "weeks": [
+  {
+   "week_start": "2026-11-29",
+   "methodology_version": "4.3"
+  },
+  {
+   "week_start": "2026-12-06",
+   "methodology_version": "7.0"
+  },
+  {
+   "week_start": "2026-12-13",
+   "methodology_version": "7.1"
+  },
+  {
+   "week_start": "2026-12-20",
+   "methodology_version": "7.2"
+  }
+ ],
+ "entities": [
+  {
+   "id": "be239a1b-395a-43d6-b4bd-45a69209da7b",
+   "slug": "일본",
+   "name": "일본",
+   "current_rank": 1
+  },
+  {
+   "id": "73721fd0-5804-4b1a-a840-008ae82800cd",
+   "slug": "베트남",
+   "name": "베트남",
+   "current_rank": 2
+  },
+  {
+   "id": "7a2778f5-1d30-436a-b991-551b03d49503",
+   "slug": "태국",
+   "name": "태국",
+   "current_rank": 3
+  },
+  {
+   "id": "2c28397e-59c3-42c6-8e00-15149aa9da03",
+   "slug": "몰디브",
+   "name": "몰디브",
+   "current_rank": 4
+  }
+ ],
+ "points": [
+  {
+   "week_start": "2026-11-29",
+   "entity_id": "be239a1b-395a-43d6-b4bd-45a69209da7b",
+   "rank": 1,
+   "score": 379.5793
+  },
+  {
+   "week_start": "2026-11-29",
+   "entity_id": "73721fd0-5804-4b1a-a840-008ae82800cd",
+   "rank": 2,
+   "score": 307.1828
+  },
+  {
+   "week_start": "2026-11-29",
+   "entity_id": "2c28397e-59c3-42c6-8e00-15149aa9da03",
+   "rank": 3,
+   "score": 257.2105
+  },
+  {
+   "week_start": "2026-11-29",
+   "entity_id": "7a2778f5-1d30-436a-b991-551b03d49503",
+   "rank": 4,
+   "score": 231.4953
+  },
+  {
+   "week_start": "2026-12-06",
+   "entity_id": "be239a1b-395a-43d6-b4bd-45a69209da7b",
+   "rank": 1,
+   "score": 403.3245
+  },
+  {
+   "week_start": "2026-12-06",
+   "entity_id": "73721fd0-5804-4b1a-a840-008ae82800cd",
+   "rank": 2,
+   "score": 334.0735
+  },
+  {
+   "week_start": "2026-12-06",
+   "entity_id": "7a2778f5-1d30-436a-b991-551b03d49503",
+   "rank": 3,
+   "score": 253.3294
+  },
+  {
+   "week_start": "2026-12-06",
+   "entity_id": "2c28397e-59c3-42c6-8e00-15149aa9da03",
+   "rank": 4,
+   "score": 243.1158
+  },
+  {
+   "week_start": "2026-12-13",
+   "entity_id": "be239a1b-395a-43d6-b4bd-45a69209da7b",
+   "rank": 1,
+   "score": 393.4762
+  },
+  {
+   "week_start": "2026-12-13",
+   "entity_id": "73721fd0-5804-4b1a-a840-008ae82800cd",
+   "rank": 2,
+   "score": 340.2369
+  },
+  {
+   "week_start": "2026-12-13",
+   "entity_id": "7a2778f5-1d30-436a-b991-551b03d49503",
+   "rank": 3,
+   "score": 249.0131
+  },
+  {
+   "week_start": "2026-12-13",
+   "entity_id": "2c28397e-59c3-42c6-8e00-15149aa9da03",
+   "rank": 4,
+   "score": 247.4353
+  },
+  {
+   "week_start": "2026-12-20",
+   "entity_id": "be239a1b-395a-43d6-b4bd-45a69209da7b",
+   "rank": 1,
+   "score": 396.7174
+  },
+  {
+   "week_start": "2026-12-20",
+   "entity_id": "73721fd0-5804-4b1a-a840-008ae82800cd",
+   "rank": 2,
+   "score": 331.761
+  },
+  {
+   "week_start": "2026-12-20",
+   "entity_id": "7a2778f5-1d30-436a-b991-551b03d49503",
+   "rank": 3,
+   "score": 252.332
+  },
+  {
+   "week_start": "2026-12-20",
+   "entity_id": "2c28397e-59c3-42c6-8e00-15149aa9da03",
+   "rank": 4,
+   "score": 241.1564
+  }
+ ]
+}

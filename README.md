@@ -1,3 +1,13 @@
+## 🚀 한목소리 — GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작
+
+**▶ 배포 사이트: <https://janghoik1.github.io/JangHoIk1/hanmoksori/>**
+
+**▶ [한목소리 (GenRank 공모전 2027) 전용 README — 기능·타깃 사용자·API 응답 대조·스크린샷](hanmoksori/README.md)**
+
+AI 6곳(GPT-6 Luna · Naver AI Briefing · Claude Haiku 5.5 · Gemini 3.5 Flash-Lite · Google AI Overviews · Naver AI Tab)이 같은 1위를 꼽은 카테고리를 보여 주고, 브랜드 역검색·CSV 내보내기를 제공하는 웹 앱입니다. 데이터 출처: GenRank.com API v2 (측정 주 2026-12-20) · 소스: [`hanmoksori/`](hanmoksori/)
+
+---
+
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:E34C26,10:DA5B0B,30:C6538C,75:3572A5,100:A371F7&height=100&section=header&text=&fontSize=0" width="100%"/>
 
 
