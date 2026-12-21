@@ -44,7 +44,9 @@ jobs:
           python3 tools/sync_questions.py --data data/latest.json --out data/questions.json
 
       - name: Build static report pages (home · 40 categories · brands · questions · watch)
-        run: python3 tools/build_static.py
+        run: |
+          python3 tools/build_static.py
+          python3 tools/build_radio.py
 
       - name: Regenerate og-image.png (1200×630)
         run: |

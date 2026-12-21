@@ -191,14 +191,18 @@ def main() -> int:
     open(os.path.join(ROOT, "ai-radio.ics"), "w", encoding="utf-8", newline="").write(ics_text)
 
     # ---- 첫 HTML에 들어가는 트랙 목록 (JS 없이도 보임)
+    slug_by_name = {a["name"]: a["slug"] for a in artists}
+
     def track_rows(a: dict) -> str:
+        gr_artist = f'{GR}/e/{esc(a["slug"])}'
         out = []
         for t in a["tracks"]:
             out.append(
                 '<li class="tr">'
                 f'<a class="tr-play" href="{esc(t["previewUrl"])}" data-preview="{esc(t["previewUrl"])}" data-title="{esc(t["trackName"])}" data-artist="{esc(a["name"])}" aria-label="{esc(t["trackName"])} 30초 듣기">30초 듣기</a>'
                 f'<span class="tr-title">{esc(t["trackName"])}</span>'
-                f'<span class="tr-meta">{esc(t["artistName"])} · {esc(t.get("collectionName") or "")} · {esc(fmt_date(t.get("releaseDate")))} · {esc(fmt_len(t.get("ms")))}</span>'
+                f'<span class="tr-meta">{esc(t["artistName"])} · {esc(t.get("collectionName") or "")} · {esc(fmt_date(t.get("releaseDate")))} · {esc(fmt_len(t.get("ms")))} · '
+                f'<a class="tr-src" href="{gr_artist}" target="_blank" rel="noopener" aria-label="{esc(a["name"])} GenRank 순위 보기 (새 창)">GenRank ↗</a></span>'
                 '</li>'
             )
         return "".join(out)
@@ -212,7 +216,7 @@ def main() -> int:
             f'<input type="checkbox" class="a-check" id="a{i}" checked aria-label="재생 목록에 포함">'
             f'<label class="a-name" for="a{i}">{esc(a["name"])}</label> {delta}'
             f'<button type="button" class="love-btn" data-slug="{esc(a["slug"])}" data-name="{esc(a["name"])}" aria-pressed="false" aria-label="{esc(a["name"])} 관심 아티스트 담기">♡</button>'
-            f'<a class="a-src" href="{GR}/e/{esc(a["slug"])}">GenRank 프로필 ↗</a></div>'
+            f'<a class="a-src" href="{GR}/e/{esc(a["slug"])}" target="_blank" rel="noopener" aria-label="{esc(a["name"])} GenRank 프로필 보기 (새 창)">GenRank 프로필 보기 ↗</a></div>'
             f'<p class="a-num">이번 주 6곳 언급 <b>{a["total"]}</b>회 · 점수 {a["score"]:.2f} · AI별 '
             + " / ".join(f'{esc(surfaces[s])} {a["mentions"][s]}' for s in range(n_surf)) + '</p>'
             f'<ol class="tracks">{track_rows(a)}</ol></li>'
@@ -226,8 +230,8 @@ def main() -> int:
     for a in artists:
         cells = "".join(f'<td class="num">{a["mentions"][s]}</td>' for s in range(n_surf))
         mention_rows_html += (
-            f'<tr><td class="num">{a["rank"]}</td><td><a href="{GR}/e/{esc(a["slug"])}">{esc(a["name"])}</a> '
-            f'<a class="mini" href="{GR}/e/{esc(a["slug"])}">↗</a></td>{cells}<td class="num"><b>{a["total"]}</b></td></tr>'
+            f'<tr><td class="num">{a["rank"]}</td><td><a href="{GR}/e/{esc(a["slug"])}" target="_blank" rel="noopener">{esc(a["name"])}</a> '
+            f'<a class="mini gmini" href="{GR}/e/{esc(a["slug"])}" target="_blank" rel="noopener">GenRank ↗</a></td>{cells}<td class="num"><b>{a["total"]}</b></td></tr>'
         )
 
     # AI별 순위 표 (JS 없이도 보이게 정적으로)
@@ -235,13 +239,16 @@ def main() -> int:
     surf_table_rows = ""
     for i, a in enumerate(artists):
         cells = "".join(f'<td class="num">{surf_ranks[s][i]}</td>' for s in range(n_surf))
-        surf_table_rows += f'<tr><td><b>{a["rank"]}위</b> {esc(a["name"])}</td>{cells}</tr>'
+        surf_table_rows += (f'<tr><td><b>{a["rank"]}위</b> <a href="{GR}/e/{esc(a["slug"])}" target="_blank" rel="noopener">{esc(a["name"])}</a> '
+                            f'<a class="mini gmini" href="{GR}/e/{esc(a["slug"])}" target="_blank" rel="noopener">GenRank ↗</a></td>{cells}</tr>')
 
     hist_rows = ""
     for sr in hist_series:
         who = "1위" if sr["current_rank"] == 1 else f'{sr["current_rank"]}위'
         cells = "".join(f'<td class="num">{r}</td>' for r in sr["ranks"])
-        hist_rows += f'<tr><td><b>{esc(sr["name"])}</b></td>{cells}<td class="num">{who}</td></tr>'
+        hslug = slug_by_name.get(sr["name"], "")
+        hlink = (f' <a class="mini gmini" href="{GR}/e/{esc(hslug)}" target="_blank" rel="noopener">GenRank ↗</a>' if hslug else '')
+        hist_rows += f'<tr><td><b>{esc(sr["name"])}</b>{hlink}</td>{cells}<td class="num">{who}</td></tr>'
     hist_head = "".join(f"<th>{esc(fmt_week(w))}</th>" for w in hist_weeks)
 
     # 발견 문장
@@ -292,47 +299,52 @@ def main() -> int:
          f'최신 발매 연도별 평균 순위는 {year_avg_text} — 발매가 오래될수록 순위도 낮아집니다. '
          f'가장 최근 발매는 {newest["name"]}({newest_date}, {newest_days:,}일 전), 가장 오래된 발매는 {oldest["name"]}({oldest_date}, {oldest_days:,}일 전)인데도 이번 주 {oldest["rank"]}위(지난주 {oldest["prev"]}위)입니다 — '
          f'오래된 곡·발매 공백에도 AI는 계속 추천합니다. 근거: 아래 ‘최신 발매 연도별 분포’ 표(팀별 iTunes 링크).',
-         (latest_rel.get(oldest["name"]) or {}).get("trackViewUrl") or f'{GR}/e/{esc(oldest["slug"])}'),
+         [(f'{GR}/c/{CAT_KEY}', "GenRank ‘음악 아티스트’ 순위 보기 ↗"),
+          (f'{GR}/e/{esc(oldest["slug"])}', f'{oldest["name"]} GenRank 프로필 ↗'),
+          ((latest_rel.get(oldest["name"]) or {}).get("trackViewUrl") or f'{GR}/e/{esc(oldest["slug"])}', "iTunes 발매일 근거 ↗")]),
         ("02", "4주 내내 1위, 6곳 모두 이번 주 최다 언급",
          f'{top["name"]}은(는) 최근 4주 1위를 한 번도 내주지 않았고, 이번 주 6곳의 언급 수는 '
          + "·".join(str(top["mentions"][s]) for s in range(n_surf))
          + f'회로 6곳 모두에서 1위입니다. 2위 {artists[1]["name"]}와 점수 차 {top["score"] - artists[1]["score"]:.1f}점.',
-         f'{GR}/e/{esc(top["slug"])}'),
+         [(f'{GR}/e/{esc(top["slug"])}', f'{top["name"]} GenRank 프로필 ↗')]),
         ("03", f'{gap_artist["name"]}, AI마다 순위가 {gap["hi"]}위↔{gap["lo"]}위',
          f'같은 {gap_artist["name"]}인데 {gap_s_hi}에서는 언급 {gap_artist["mentions"][gap["hi_s"]]}회로 {gap["hi"]}위, '
          f'{gap_s_lo}에서는 {gap_artist["mentions"][gap["lo_s"]]}회로 {gap["lo"]}위입니다. '
          f'네이버 AI 두 곳(브리핑·AI탭)은 상위 5위 안에 한국 가수를 {kr_top5[1]}·{kr_top5[5]}팀 넣었고, GPT-6 Luna는 {kr_top5[0]}팀입니다.',
-         f'{GR}/e/{esc(gap_artist["slug"])}'),
+         [(f'{GR}/e/{esc(gap_artist["slug"])}', f'{gap_artist["name"]} GenRank 프로필 ↗')]),
     ]
     if riser:
         k3 = f'{riser["name"]}: ' + " → ".join(f"{r}위" for r in riser["ranks"])
-        findings.append(("04", f'{riser["name"]}, 4주 사이 {riser["ranks"][0]}위에서 {riser["ranks"][-1]}위로', k3, f'{GR}/e/{esc(next((a["slug"] for a in artists if a["name"] == riser["name"]), ""))}'))
+        findings.append(("04", f'{riser["name"]}, 4주 사이 {riser["ranks"][0]}위에서 {riser["ranks"][-1]}위로', k3, [(f'{GR}/e/{esc(next((a["slug"] for a in artists if a["name"] == riser["name"]), ""))}', f'{riser["name"]} GenRank 프로필 ↗')]))
     if movers:
         m = movers[0]
         findings.append(("05", f'{m["name"]}, 지난주 {m["prev"]}위에서 이번 주 {m["rank"]}위',
                          f'이번 주 1~10위 중 지난주보다 3계단 이상 오른 팀은 {m["name"]} 한 팀입니다. '
-                         f'다음 측정은 {fmt_week(next_week)}입니다.', f'{GR}/e/{esc(m["slug"])}'))
+                         f'다음 측정은 {fmt_week(next_week)}입니다.', [(f'{GR}/e/{esc(m["slug"])}', f'{m["name"]} GenRank 프로필 ↗')]))
     findings_html = "".join(
         f'<li class="find"><span class="f-no">{n}</span><div><h3>{esc(t)}</h3><p>{esc(d)}</p>'
-        f'<a href="{esc(u)}" class="f-src">근거 보기 ↗</a></div></li>'
-        for n, t, d, u in findings
+        + "".join(f'<a href="{esc(u)}" class="f-src" target="_blank" rel="noopener">{esc(lbl)}</a>' for u, lbl in links)
+        + '</div></li>'
+        for n, t, d, links in findings
     )
     rel_rows = ""
     for a in artists:
         t = latest_rel.get(a["name"]) or {}
         y = (t.get("releaseDate") or "")[:4]
         mark = '<span class="up">2026 신곡</span>' if y == "2026" else f'<span class="down">{y}년 최신</span>'
-        rel_rows += (f'<tr><td class="num">{a["rank"]}</td><td><a href="{GR}/e/{esc(a["slug"])}">{esc(a["name"])}</a></td>'
+        rel_rows += (f'<tr><td class="num">{a["rank"]}</td><td><a href="{GR}/e/{esc(a["slug"])}" target="_blank" rel="noopener">{esc(a["name"])}</a> '
+                     f'<a class="mini gmini" href="{GR}/e/{esc(a["slug"])}" target="_blank" rel="noopener">GenRank ↗</a></td>'
                      f'<td>{esc(t.get("trackName") or "—")}</td><td class="num">{esc((t.get("releaseDate") or "")[:10])}</td>'
-                     f'<td>{mark}</td><td><a href="{esc(t.get("trackViewUrl") or "#")}">iTunes ↗</a></td></tr>')
+                     f'<td>{mark}</td><td><a href="{esc(t.get("trackViewUrl") or "#")}" target="_blank" rel="noopener">iTunes ↗</a></td></tr>')
 
     # 최신 발매 연도별 분포 표 (연도별 팀 수·평균 순위·팀별 iTunes 링크)
     year_rows = ""
     for y in year_order:
         xs = year_groups[y]
         team_links = " · ".join(
-            f'<a href="{GR}/e/{esc(a["slug"])}">{esc(a["name"])}</a> {a["rank"]}위 '
-            f'<a class="mini" href="{esc(latest_rel[a["name"]].get("trackViewUrl") or "#")}">iTunes ↗</a>'
+            f'<a href="{GR}/e/{esc(a["slug"])}" target="_blank" rel="noopener">{esc(a["name"])}</a> {a["rank"]}위 '
+            f'<a class="mini gmini" href="{GR}/e/{esc(a["slug"])}" target="_blank" rel="noopener">GenRank ↗</a> '
+            f'<a class="mini" href="{esc(latest_rel[a["name"]].get("trackViewUrl") or "#")}" target="_blank" rel="noopener">iTunes ↗</a>'
             for a in xs
         )
         ds = sorted(latest_rel[a["name"]]["releaseDate"][:10] for a in xs)
@@ -398,7 +410,10 @@ button,.btn{font:inherit;cursor:pointer}
 .a-name{font-weight:800;font-size:19px;cursor:pointer}
 .a-check{accent-color:var(--ink);width:18px;height:18px}
 .up{color:var(--red);font-size:13px;font-weight:700}.down{color:var(--blue);font-size:13px;font-weight:700}.same{color:var(--sub);font-size:13px}
-.a-src{margin-left:auto;font-size:13px}
+.a-src{margin-left:auto;font-size:13px;font-weight:700;color:var(--ink);border:1.5px solid var(--ink);border-radius:3px;padding:5px 10px;min-height:40px;display:inline-flex;align-items:center;background:transparent}
+.a-src:hover{background:var(--soft);text-decoration:none}
+.gbtn{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:3px;padding:5px 10px;min-height:40px;font-weight:700;font-size:13px;color:var(--ink);background:transparent}
+.gbtn:hover{background:var(--soft);text-decoration:none}
 .love-btn{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:3px;min-height:40px;min-width:40px;padding:4px 10px;font-size:15px;line-height:1}
 .love-btn[aria-pressed="true"]{border-color:var(--red);color:var(--red)}
 .a-num{font-size:12.5px;line-height:1.6;color:var(--sub);margin:4px 0 8px}
@@ -408,7 +423,8 @@ button,.btn{font:inherit;cursor:pointer}
 .tr-play{grid-row:span 2;border:1.5px solid var(--ink);border-radius:3px;padding:6px 10px;font-size:13px;font-weight:700;color:var(--ink);min-height:40px;display:inline-flex;align-items:center;background:transparent}
 .tr-play.is-playing{background:var(--red);border-color:var(--red);color:#fff}
 .tr-title{font-weight:700;font-size:15px}
-.tr-meta{font-size:12.5px;color:var(--sub)}
+.tr-meta{font-size:12.5px;color:var(--sub);line-height:1.7}
+.tr-src{font-weight:700;color:var(--blue);border-bottom:1px solid var(--blue);white-space:nowrap}
 section{margin-top:48px}
 h2{font-family:"Noto Serif KR",Georgia,serif;font-size:22px;letter-spacing:-.01em;margin:0 0 6px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
 .sub{font-size:14px;line-height:1.65;color:var(--sub);margin:8px 0 14px;max-width:54em}
@@ -416,7 +432,8 @@ h2{font-family:"Noto Serif KR",Georgia,serif;font-size:22px;letter-spacing:-.01e
 .f-no{font-family:Georgia,serif;font-size:22px;color:var(--red);font-weight:900}
 .find h3{font-size:17px;line-height:1.45;margin:0 0 6px}
 .find p{margin:0 0 6px;font-size:14.5px;line-height:1.7}
-.f-src{font-size:13px}
+.f-src{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:3px;padding:4px 10px;min-height:36px;font-weight:700;font-size:13px;line-height:1.3;color:var(--ink);margin:2px 8px 2px 0}
+.f-src:hover{background:var(--soft);text-decoration:none}
 ul.findings{list-style:none;margin:8px 0 0;padding:0}
 .tblwrap{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:10px}
@@ -427,6 +444,7 @@ th{text-align:right}
 th:first-child{text-align:left}
 th.left,td.left{text-align:left}
 .mini{font-size:11px}
+.gmini{font-weight:700}
 .foot{margin-top:48px;padding-top:16px;border-top:2px solid var(--ink);font-size:13px;line-height:1.7;color:var(--sub)}
 .foot nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}
 @media (max-width:520px){
@@ -466,6 +484,10 @@ th.left,td.left{text-align:left}
  var afterbar=document.getElementById('afterbar'), loveBtn=document.getElementById('love'), afterProfile=document.getElementById('after-profile'), suggestBtn=document.getElementById('suggest');
  var previewStatus=document.getElementById('preview-status');
  var played={}; var suggestIdx=-1; var pvPending=false; var pvTimer=null;
+ // 데이터 응답 확인 캐시(localStorage) — 마지막으로 확인한 측정 주를 남겨 다음 방문 때 바로 보여 준다
+ var DKEY='hanmoksori_data_cache_v1';
+ function loadDataCache(){ try{ var c=JSON.parse(localStorage.getItem(DKEY)||'null'); return (c&&typeof c==='object')?c:null; }catch(e){ return null; } }
+ function saveDataCache(w){ try{ localStorage.setItem(DKEY, JSON.stringify({week_start:w, checked_at:new Date().toISOString(), source:'data/latest.json'})); }catch(e){} }
  // 관심 저장(localStorage) — /w/ 관심 브랜드 보드와 같은 키에 아티스트 slug를 저장한다
  var WKEY='hanmoksori_watchlist_v1';
  var watch=[];
@@ -622,6 +644,7 @@ th.left,td.left{text-align:left}
    fetch('data/latest.json', {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){
      clearTimeout(slow); slowNote.hidden=true;
      var w=(j.meta && j.meta.week_start) || '';
+     if(w) saveDataCache(w);
      liveStatus.textContent='확인됨 — 파일의 측정 주 '+w+' (캐시된 화면: '+D.week+')';
      weekNote.hidden=false;
      if(pvPending){ pvPending=false; previewStatus.textContent='정상 확인으로 복구되었습니다 — 캐시된 목록은 그대로입니다.'; }
@@ -660,6 +683,8 @@ th.left,td.left{text-align:left}
  buildOrder();
  updateEmptyList();
  syncWatchUI();
+ var dcc=loadDataCache();
+ if(dcc && dcc.week_start && liveStatus){ liveStatus.textContent='캐시된 측정 주: '+D.week+' · 마지막 확인 '+dcc.week_start+' ('+String(dcc.checked_at||'').slice(0,10)+')'; }
 })();
 """.replace("__DATA__", js_data)
 
@@ -686,7 +711,7 @@ th.left,td.left{text-align:left}
 <header class="top">
   <a class="brand" href="./">AI 라디오<i>.</i></a>
   <span class="week">{esc(fmt_week(week))} · 출처: GenRank.com · 다음 측정 {esc(fmt_week(next_week))}</span>
-  <nav><a href="w/" id="watch-link" aria-label="관심 저장 목록 열기">관심 저장 <b id="watch-count">0</b></a><a href="c/">카테고리 40</a><a href="b/">브랜드 387</a><a href="q/">질문 400</a></nav>
+  <nav><a href="w/" id="watch-link" aria-label="관심 저장 목록 열기">관심 저장 <b id="watch-count">0</b></a><a href="c/">카테고리 40</a><a href="b/">브랜드 387</a><a href="q/">질문 400</a><a href="{GR}/c/{CAT_KEY}" target="_blank" rel="noopener">GenRank 음악 순위 ↗</a></nav>
 </header>
 <main>
 <section class="hero" aria-label="소개">
@@ -711,6 +736,7 @@ th.left,td.left{text-align:left}
     <button class="chip" type="button" id="qclear" hidden>검색어 지우기</button>
     <span class="picknote" id="qnote" role="status"></span>
   </div>
+  <p class="picknote" id="status-hint">빈 검색·느린 응답·오류 화면은 <a href="#status">아래 상태 처리 미리 보기</a>에서 바로 체험할 수 있어요.</p>
 </section>
 
 <div class="now" aria-live="polite">
@@ -734,10 +760,11 @@ th.left,td.left{text-align:left}
 <ol id="tracks" aria-label="이번 주 AI 라디오 트랙 목록">
 {artist_items}
 </ol>
+<p class="picknote" id="tracks-hint">재생 목록이 비었을 때·검색 결과가 없을 때·응답이 느릴 때·오류 화면은 <a href="#status">상태 처리 미리 보기</a>에서 바로 켜 볼 수 있어요.</p>
 
 <section aria-label="이번 주 발견">
   <h2>이번 주 발견</h2>
-  <p class="sub">GenRank.com의 이번 주 응답과 Apple iTunes 발매 정보를 맞춰 계산한 수치입니다. 각 항목의 ‘근거 보기’로 원문을 확인할 수 있습니다.</p>
+  <p class="sub">GenRank.com의 이번 주 응답과 Apple iTunes 발매 정보를 맞춰 계산한 수치입니다. 각 항목 아래 버튼은 GenRank.com 원문(카테고리·아티스트 프로필)과 iTunes 페이지를 새 창에서 엽니다.</p>
   <ul class="findings">{findings_html}</ul>
 </section>
 
@@ -753,7 +780,8 @@ th.left,td.left{text-align:left}
 <section id="cross" aria-label="최신 발매 연도별 분포">
   <h2>최신 발매 연도별 분포 — iTunes × GenRank 교차 통계</h2>
   <p class="keyline"><b>오래된 곡·발매 공백에도 AI는 계속 추천합니다</b> — 가장 오래된 최신곡은 {esc(oldest["name"])}({esc(oldest_date)}, {oldest_days:,}일 전)인데도 이번 주 {oldest["rank"]}위(지난주 {oldest["prev"]}위)이고, 최신 발매 연도별 평균 순위는 {esc(year_avg_text)}입니다.</p>
-  <p class="sub">가수별 Apple iTunes 최신 발매 연도로 10팀을 묶고 GenRank.com 이번 주 순위를 평균 냈습니다. 2026년 신곡 {len(new_2026)}팀 평균 {avg_new:.1f}위 vs 2026년 신곡이 없는 {len(no_2026)}팀 평균 {avg_old:.1f}위({avg_gap:.1f}계단 차이). 팀 이름은 GenRank 프로필, ‘iTunes ↗’는 그 곡의 iTunes 페이지로 갑니다.</p>
+  <p class="sub">가수별 Apple iTunes 최신 발매 연도로 10팀을 묶고 GenRank.com 이번 주 순위를 평균 냈습니다. 2026년 신곡 {len(new_2026)}팀 평균 {avg_new:.1f}위 vs 2026년 신곡이 없는 {len(no_2026)}팀 평균 {avg_old:.1f}위({avg_gap:.1f}계단 차이). 팀 이름과 ‘GenRank ↗’는 그 팀의 GenRank 프로필, ‘iTunes ↗’는 그 곡의 iTunes 페이지를 새 창에서 엽니다.</p>
+  <p><a class="gbtn" id="cross-gr" href="{GR}/c/{CAT_KEY}" target="_blank" rel="noopener">GenRank.com ‘음악 아티스트’ 이번 주 순위 원문 보기 ↗</a></p>
   <div class="tblwrap"><table>
     <thead><tr><th>최신 발매 연도</th><th class="num">팀 수</th><th class="left">팀 (GenRank 순위 · iTunes)</th><th class="num">평균 순위</th><th class="num">발매일</th></tr></thead>
     <tbody>{year_rows}</tbody>
@@ -789,7 +817,7 @@ th.left,td.left{text-align:left}
 
 <section class="livecheck" id="status" aria-label="데이터 상태와 상태 처리 미리 보기">
   <h2>데이터 상태와 상태 처리 미리 보기</h2>
-  <p class="sub">‘데이터 상태 확인’을 누르면 캐시 파일 <code>data/latest.json</code>을 지금 다시 읽어 새 측정 주가 나왔는지 확인합니다. 3초 넘게 걸리면 느린 응답 안내, 실패하면 오류 배너와 ‘다시 불러오기’ 버튼이 나오고, 화면의 캐시된 목록은 그대로 유지됩니다. 아래 ‘상태 처리 미리 보기’ 버튼 3개는 같은 화면 처리를 바로 켜 보여 줍니다.</p>
+  <p class="sub">‘데이터 상태 확인’을 누르면 캐시 파일 <code>data/latest.json</code>을 지금 다시 읽어 새 측정 주가 나왔는지 확인합니다. 3초 넘게 걸리면 느린 응답 안내, 실패하면 오류 배너와 ‘다시 불러오기’ 버튼이 나오고, 화면의 캐시된 목록은 그대로 유지됩니다. 아래 ‘상태 처리 미리 보기’ 버튼 3개는 같은 화면 처리를 바로 켜 보여 줍니다. 확인에 성공하면 마지막 확인 측정 주를 브라우저 <code>localStorage['hanmoksori_data_cache_v1']</code>에도 저장합니다.</p>
   <p><button class="btn ghost" id="recheck" type="button">데이터 상태 확인</button> <span id="live-status" class="picknote" role="status">캐시된 측정 주: {esc(week)}</span></p>
   <p id="slow-note" class="notice" role="status" hidden>응답이 3초 넘게 걸립니다 — data/latest.json을 다시 읽는 중입니다…</p>
   <div id="error-banner" class="notice error" role="alert" hidden>데이터를 다시 불러오지 못했습니다(네트워크 오류·파일 없음). 위 재생 목록은 캐시된 값으로 그대로 재생됩니다. <button type="button" id="retry" class="linkbtn">다시 불러오기</button></div>
@@ -805,7 +833,7 @@ th.left,td.left{text-align:left}
 
 <footer class="foot">
   <p><b>데이터 출처: GenRank.com</b> · GenRank.com API v2 (<code>/categories/{CAT_KEY}/rankings</code>, <code>/matrix</code>, <code>/history</code>) · 측정 주 {esc(week)} · 다음 측정 {esc(fmt_week(next_week))} · 30초 미리듣기·앨범 정보: Apple iTunes Search API.</p>
-  <nav><a href="{GR}/c/{CAT_KEY}">GenRank.com ‘음악 아티스트’ 전체 순위 ↗</a><a href="c/">카테고리 40개 순위</a><a href="b/">브랜드 387개</a><a href="q/">질문 400개</a><a href="ai-radio.ics">주간 캘린더(.ics)</a></nav>
+  <nav><a href="{GR}/c/{CAT_KEY}" target="_blank" rel="noopener">GenRank.com ‘음악 아티스트’ 전체 순위 ↗</a><a href="c/">카테고리 40개 순위</a><a href="b/">브랜드 387개</a><a href="q/">질문 400개</a><a href="ai-radio.ics">주간 캘린더(.ics)</a></nav>
   <p>이 사이트는 GenRank.com 공모전 2027 개발 트랙 출품작입니다. 미리듣기는 iTunes가 제공하는 30초 샘플이며, 음원 판매·스트리밍과 연결하지 않습니다.</p>
 </footer>
 </main>
