@@ -49,6 +49,10 @@
     .ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
     .hl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
     .movers-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+    .watch-summary{margin:8px 0 4px;padding:10px 12px;background:#faf7f0;border:1px solid #eee9dc;border-radius:10px;font-family:inherit;font-size:12px;white-space:pre-wrap}
+    .watch-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 12px}
+    .watch-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+    .watch-toggle{margin-left:auto;padding:5px 10px;font-size:12px}
     @media (max-width:520px){
       .summary{grid-template-columns:repeat(3,1fr);gap:6px}
       .stat{padding:10px 8px} .stat b{font-size:20px} .stat span{font-size:11px}
@@ -73,6 +77,7 @@
         <nav class="top-nav" aria-label="화면 전환">
           <a href="#/" data-nav="home" aria-current="page">카테고리</a>
           <a href="#/b" data-nav="brand">브랜드 역검색</a>
+          <a href="#/w" data-nav="watch">관심 브랜드</a>
         </nav>
       </div>
       <p class="tagline">AI 6곳이 같은 1위를 꼽은 카테고리만 골라 보여 드립니다.</p>
@@ -81,7 +86,7 @@
 
   <main id="app" class="wrap" aria-live="polite">
     <noscript>
-      <p class="state noscript-note">자바스크립트가 꺼져 있어 아래 정적 스냅샷을 표시합니다. 자바스크립트를 켜면 검색·정렬·카테고리 상세·브랜드 역검색(40개 카테고리 상위 10위 387개 브랜드의 AI별 순위)·CSV 내보내기가 동작하고, 빈 검색 결과 안내, 데이터 로드 실패 시 오류 배너와 다시 불러오기(내장 스냅샷 유지), 3초 이상 느린 응답 안내, 375px 모바일 레이아웃이 적용됩니다. 화면별 스크린샷은 docs/ 폴더에 있습니다.</p>
+      <p class="state noscript-note">자바스크립트가 꺼져 있어 아래 정적 스냅샷을 표시합니다. 자바스크립트를 켜면 검색·정렬·카테고리 상세·브랜드 역검색(40개 카테고리 상위 10위 387개 브랜드의 AI별 순위)·CSV 내보내기, 관심 브랜드 보드(브라우저 localStorage에만 저장되는 관심 브랜드 목록의 주간 순위 변동·AI별 위치·보고서용 요약 문장·CSV)가 동작하고, 빈 검색 결과 안내, 데이터 로드 실패 시 오류 배너와 다시 불러오기(내장 스냅샷 유지), 3초 이상 느린 응답 안내, 375px 모바일 레이아웃이 적용됩니다. 화면별 스크린샷은 docs/ 폴더에 있습니다.</p>
     </noscript>
     <!-- STATIC_START -->
     <div id="static-snapshot" class="snapshot" data-week="2026-12-20" data-generated="2026-12-21 09:36 KST">
@@ -171,10 +176,36 @@
 
   var appEl = document.getElementById('app');
   var footWeek = document.getElementById('foot-week');
-  var state = { data: null, query: '', sort: 'split', brandQuery: '', currentDetailKey: null };
+  var state = { data: null, query: '', sort: 'split', brandQuery: '', currentDetailKey: null, watchQuery: '', watchlist: [] };
   var brandIndex = null;
   var DATA_URLS = ['data/latest.json', 'data/sample.json'];
   var SAMPLE_BRANDS = ['일본', '베트남', 'Stardew Valley', '서울아산병원', '숨고', 'ChatGPT', '다이렉트 결혼준비'];
+  var WATCH_KEY = 'hanmoksori_watchlist_v1';
+
+  function loadWatchlist() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(WATCH_KEY) || '[]');
+      return Array.isArray(raw) ? raw.filter(function (x) { return typeof x === 'string' && x; }) : [];
+    } catch (e) { return []; }
+  }
+
+  function saveWatchlist() {
+    try { localStorage.setItem(WATCH_KEY, JSON.stringify(state.watchlist || [])); } catch (e) { /* 저장소를 못 쓰면 이번 화면에서만 유지 */ }
+  }
+
+  function inWatchlist(name) { return (state.watchlist || []).indexOf(name) !== -1; }
+
+  function addWatch(name) {
+    if (!brandIndex || !brandIndex[name] || inWatchlist(name)) return false;
+    state.watchlist.push(name);
+    saveWatchlist();
+    return true;
+  }
+
+  function removeWatch(name) {
+    state.watchlist = (state.watchlist || []).filter(function (x) { return x !== name; });
+    saveWatchlist();
+  }
 
   var staticSnapshotEl = document.getElementById('static-snapshot');
   var staticSnapshotHTML = staticSnapshotEl ? staticSnapshotEl.outerHTML : '';
@@ -559,14 +590,8 @@
     return html + '</div>';
   }
 
-  function brandBlockHTML(b) {
-    var aiTop = 0, aiTotal = 0;
-    b.cats.forEach(function (cat) {
-      aiTotal += cat.ai.length;
-      cat.ai.forEach(function (x) { if (x.isTop) aiTop += 1; });
-    });
-    var summary = '카테고리 ' + b.cats.length + '곳 · AI 1위 ' + aiTop + '/' + aiTotal + '곳';
-    var catsHtml = b.cats.map(function (cat) {
+  function brandCatsHTML(b) {
+    return b.cats.map(function (cat) {
       var d = deltaInfo(cat.rank, cat.previous_rank);
       var score = (typeof cat.score === 'number') ? cat.score.toFixed(2) : esc(cat.score);
       var topAis = cat.ai.filter(function (x) { return x.isTop; }).map(function (x) { return x.name; });
@@ -612,9 +637,20 @@
         '<div class="ai-grid">' + aiHtml + '</div>' +
       '</div>';
     }).join('');
+  }
+
+  function brandBlockHTML(b) {
+    var aiTop = 0, aiTotal = 0;
+    b.cats.forEach(function (cat) {
+      aiTotal += cat.ai.length;
+      cat.ai.forEach(function (x) { if (x.isTop) aiTop += 1; });
+    });
+    var summary = '카테고리 ' + b.cats.length + '곳 · AI 1위 ' + aiTop + '/' + aiTotal + '곳';
+    var watching = inWatchlist(b.name);
     return '<section class="brand-block" data-brand-name="' + esc(b.name) + '">' +
-      '<div class="brand-head"><h3>' + esc(b.name) + '</h3><span class="brand-sum">' + esc(summary) + '</span></div>' +
-      catsHtml +
+      '<div class="brand-head"><h3>' + esc(b.name) + '</h3><span class="brand-sum">' + esc(summary) + '</span>' +
+      '<button type="button" class="ghost-btn watch-toggle' + (watching ? ' on' : '') + '" data-brand="' + esc(b.name) + '">' + (watching ? '✓ 관심 브랜드' : '＋ 관심 브랜드') + '</button></div>' +
+      brandCatsHTML(b) +
     '</section>';
   }
 
@@ -656,6 +692,140 @@
   function renderBrandResults() {
     var el = document.getElementById('brand-results');
     if (el) el.innerHTML = brandResultsHTML(state.brandQuery);
+  }
+
+  /* ---------- watchlist (관심 브랜드 보드) ---------- */
+
+  function watchSummarySentence(b) {
+    var week = (state.data.meta || {}).week_start || '';
+    return b.cats.map(function (cat) {
+      var d = deltaInfo(cat.rank, cat.previous_rank);
+      var deltaTxt = d.cls === 'new' ? '신규 진입' : (d.cls === 'up' ? '전주 대비 ' + d.text + ' 상승' : (d.cls === 'down' ? '전주 대비 ' + d.text + ' 하락' : '전주와 같은 순위'));
+      var tops = cat.ai.filter(function (x) { return x.isTop; }).length;
+      var ag = cat.agreement || {};
+      var agreeTxt;
+      if (tops === cat.ai.length) agreeTxt = 'AI ' + cat.ai.length + '곳 모두 1위로 언급';
+      else if (cat.isConsensus) agreeTxt = 'AI ' + cat.ai.length + '곳 중 ' + tops + '곳이 1위로 언급(공통 1위 ' + cat.consensus + ')';
+      else agreeTxt = 'AI 공통 1위는 ' + cat.consensus + '(' + ag.count + '/' + ag.total + '), 이 브랜드는 AI 1위 ' + tops + '/' + cat.ai.length + '곳';
+      var score = (typeof cat.score === 'number') ? cat.score.toFixed(2) : cat.score;
+      return '- ' + week + ' 주차 · ' + b.name + ': ' + cat.name + ' 종합 ' + cat.rank + '위 (GenRank ' + score + '점, ' + deltaTxt + '). ' + agreeTxt + '.';
+    }).join('\n');
+  }
+
+  function watchBlockHTML(name) {
+    var b = brandIndex[name];
+    if (!b) {
+      return '<section class="brand-block watch-block" data-brand-name="' + esc(name) + '">' +
+        '<div class="brand-head"><h3>' + esc(name) + '</h3><span class="brand-sum">이번 주 40개 카테고리 상위 10위 안에 없습니다</span>' +
+        '<button type="button" class="ghost-btn watch-remove" data-brand="' + esc(name) + '">삭제</button></div>' +
+        '<p class="lookup-note">이번 주 동기화에서는 상위 10위 안에 들지 않았거나 이름이 바뀌었습니다.</p>' +
+      '</section>';
+    }
+    var aiTop = 0, aiTotal = 0;
+    b.cats.forEach(function (cat) { aiTotal += cat.ai.length; cat.ai.forEach(function (x) { if (x.isTop) aiTop += 1; }); });
+    return '<section class="brand-block watch-block" data-brand-name="' + esc(b.name) + '">' +
+      '<div class="brand-head"><h3>' + esc(b.name) + '</h3><span class="brand-sum">카테고리 ' + b.cats.length + '곳 · AI 1위 ' + aiTop + '/' + aiTotal + '곳</span>' +
+      '<button type="button" class="ghost-btn watch-remove" data-brand="' + esc(b.name) + '">삭제</button></div>' +
+      '<pre class="watch-summary">' + esc(watchSummarySentence(b)) + '</pre>' +
+      brandCatsHTML(b) +
+    '</section>';
+  }
+
+  function watchSearchHTML(q) {
+    var trimmed = String(q || '').trim();
+    if (!trimmed) return '';
+    var matches = brandSearch(trimmed);
+    if (!matches.length) {
+      return '<div class="empty"><p><strong>‘' + esc(trimmed) + '’</strong>와 맞는 브랜드가 없습니다.</p><p class="empty-hint">40개 카테고리 상위 10위 안의 브랜드만 담을 수 있습니다.</p></div>';
+    }
+    var rows = matches.slice(0, 8).map(function (b) {
+      var added = inWatchlist(b.name);
+      var first = b.cats[0];
+      return '<div class="watch-row"><span class="watch-row-name">' + esc(b.name) + '</span>' +
+        '<span class="watch-row-meta">카테고리 ' + b.cats.length + '곳 · ' + esc(first.name) + ' ' + esc(first.rank) + '위</span>' +
+        (added ? '<span class="badge b-6">담김</span>' : '<button type="button" class="ghost-btn watch-add" data-brand="' + esc(b.name) + '">＋ 담기</button>') +
+      '</div>';
+    }).join('');
+    return '<div class="watch-results">' + rows + '</div>';
+  }
+
+  function watchListHTML(items) {
+    if (!items.length) {
+      return '<div class="empty"><p><strong>아직 담은 브랜드가 없습니다.</strong></p>' +
+        '<p class="empty-hint">위 검색에서 ‘＋ 담기’를 누르거나 <a href="#/b">브랜드 역검색</a> 결과에서 ‘＋ 관심 브랜드’를 누르세요. 담은 목록은 이 브라우저(localStorage)에만 저장됩니다.</p></div>';
+    }
+    var week = (state.data.meta || {}).week_start || '';
+    return '<div class="watch-actions">' +
+        '<button type="button" class="ghost-btn watch-copy">요약 문장 전체 복사</button>' +
+        '<button type="button" class="ghost-btn watch-csv">관심 브랜드 CSV</button>' +
+        '<span class="watch-copy-status" role="status"></span>' +
+        '<span class="watch-count">' + items.length + '개 브랜드 · 측정 주 ' + esc(week) + '</span>' +
+      '</div>' +
+      items.map(watchBlockHTML).join('');
+  }
+
+  function renderWatchlist() {
+    var html = '' +
+      '<div class="lookup watch">' +
+        '<h2>관심 브랜드 보드</h2>' +
+        '<p class="intro">자주 보는 브랜드·경쟁 브랜드를 담아 두면 <strong>이번 주 순위·전주 대비 변동·AI 6곳별 위치</strong>와 <strong>보고서에 바로 붙일 요약 문장</strong>을 한 화면에 모아 줍니다. 목록은 이 브라우저(localStorage)에만 저장되고 서버로 보내지 않습니다.</p>' +
+        '<div class="search lookup-search"><input id="wq" type="search" placeholder="관심 브랜드로 담을 브랜드·장소 검색 (예: 일본, 서울아산병원)" aria-label="관심 브랜드 검색" value="' + esc(state.watchQuery) + '"></div>' +
+        '<div id="watch-search">' + watchSearchHTML(state.watchQuery) + '</div>' +
+        '<div id="watch-list">' + watchListHTML(state.watchlist || []) + '</div>' +
+      '</div>';
+    appEl.innerHTML = html;
+  }
+
+  function renderWatchSearch() {
+    var el = document.getElementById('watch-search');
+    if (el) el.innerHTML = watchSearchHTML(state.watchQuery);
+  }
+
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function copyWatchSummary() {
+    if (!state.data) return;
+    var text = (state.watchlist || []).map(function (name) {
+      var b = brandIndex[name];
+      return b ? watchSummarySentence(b) : '- ' + name + ': 이번 주 상위 10위 안에 없습니다.';
+    }).join('\n');
+    var status = document.querySelector('.watch-copy-status');
+    function done(ok) { if (status) status.textContent = ok ? '복사했습니다.' : '복사하지 못했습니다. 요약 문장을 직접 선택해 복사해 주세요.'; }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
+      } else { done(fallbackCopy(text)); }
+    } catch (e) { done(fallbackCopy(text)); }
+  }
+
+  function exportWatchCSV() {
+    if (!state.data) return;
+    var week = (state.data.meta || {}).week_start || '';
+    var header = ['brand', 'category_key', 'category', 'week_start', 'genrank_rank', 'previous_rank', 'rank_change', 'genrank_score', 'consensus_brand', 'ai_agree_count', 'ai_total', 'distinct_tops', 'ai_1st_places', 'ai_tops'];
+    var rows = [header];
+    (state.watchlist || []).forEach(function (name) {
+      var b = brandIndex[name];
+      if (!b) { rows.push([name, '', '', week, '', '', '', '', '', '', '', '', '', '이번 주 상위 10위 안에 없음']); return; }
+      b.cats.forEach(function (cat) {
+        var ag = cat.agreement || {};
+        var aiTopCount = cat.ai.filter(function (x) { return x.isTop; }).length;
+        var aiTops = cat.ai.map(function (x) { return x.name + ':' + (x.rank ? x.rank + '위' : '-') + '(' + x.mentions + '건' + (x.isTop ? ',1위' : '') + ')'; }).join(' | ');
+        rows.push([b.name, cat.key, cat.name, cat.week_start || week, cat.rank, (cat.previous_rank != null ? cat.previous_rank : ''), rankChangeText(cat.previous_rank, cat.rank), (typeof cat.score === 'number') ? cat.score.toFixed(4) : cat.score, cat.consensus, ag.count, ag.total, ag.distinct_tops, aiTopCount, aiTops]);
+      });
+    });
+    downloadCSV('hanmoksori_watchlist_' + week + '.csv', rows);
   }
 
   /* ---------- CSV export ---------- */
@@ -750,14 +920,15 @@
       }
       return { view: 'brand', q: q };
     }
+    if (/^#\/w\/?$/.test(h)) return { view: 'watch' };
     return { view: 'home' };
   }
 
   function updateNav(view) {
+    var key = (view === 'brand' || view === 'watch') ? view : 'home';
     var links = document.querySelectorAll('[data-nav]');
     for (var i = 0; i < links.length; i++) {
-      var want = links[i].getAttribute('data-nav') === 'brand' ? 'brand' : 'home';
-      if (want === view) links[i].setAttribute('aria-current', 'page');
+      if (links[i].getAttribute('data-nav') === key) links[i].setAttribute('aria-current', 'page');
       else links[i].removeAttribute('aria-current');
     }
   }
@@ -768,6 +939,7 @@
     updateNav(r.view);
     if (r.view === 'cat') renderDetail(r.key);
     else if (r.view === 'brand') renderBrandLookup(r.q);
+    else if (r.view === 'watch') renderWatchlist();
     else renderHome();
     window.scrollTo(0, 0);
   }
@@ -800,6 +972,7 @@
       note.textContent = '데이터를 새로 불러오는 중입니다. 응답이 느리면 잠시만 기다려 주세요. 아래는 마지막 동기화 스냅샷입니다.';
       appEl.insertBefore(note, appEl.firstChild);
     }, 3000);
+    state.watchlist = loadWatchlist();
     loadData().then(function (data) {
       clearTimeout(slowTimer);
       state.data = data;
@@ -871,6 +1044,22 @@
       renderBrandResults();
       return;
     }
+    var watchToggle = t.closest ? t.closest('.watch-add, .watch-toggle') : null;
+    if (watchToggle) {
+      var wname = watchToggle.getAttribute('data-brand');
+      if (inWatchlist(wname)) removeWatch(wname); else addWatch(wname);
+      if (document.getElementById('brand-results')) renderBrandResults();
+      else if (document.getElementById('watch-list')) renderWatchlist();
+      return;
+    }
+    var watchRemove = t.closest ? t.closest('.watch-remove') : null;
+    if (watchRemove) {
+      removeWatch(watchRemove.getAttribute('data-brand'));
+      renderWatchlist();
+      return;
+    }
+    if (t.closest && t.closest('.watch-copy')) { copyWatchSummary(); return; }
+    if (t.closest && t.closest('.watch-csv')) { exportWatchCSV(); return; }
   });
 
   appEl.addEventListener('input', function (e) {
@@ -880,6 +1069,9 @@
     } else if (e.target && e.target.id === 'bq') {
       state.brandQuery = e.target.value;
       renderBrandResults();
+    } else if (e.target && e.target.id === 'wq') {
+      state.watchQuery = e.target.value;
+      renderWatchSearch();
     }
   });
 
@@ -898,6 +1090,12 @@
     topMovers: topMovers,
     exportHomeCSV: exportHomeCSV,
     exportDetailCSV: exportDetailCSV,
+    renderWatchlist: renderWatchlist,
+    watchSummarySentence: watchSummarySentence,
+    exportWatchCSV: exportWatchCSV,
+    addWatch: addWatch,
+    removeWatch: removeWatch,
+    getWatchlist: function () { return state.watchlist; },
     getBrandIndex: function () { return brandIndex; }
   };
 
