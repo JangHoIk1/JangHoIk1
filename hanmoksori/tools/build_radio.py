@@ -264,19 +264,40 @@ def main() -> int:
     ])
     open(os.path.join(ROOT, "ai-radio.ics"), "w", encoding="utf-8", newline="").write(ics_text)
 
+    # 다음 갱신 시각 + 이번 주 지난주 대비 변동 한 줄 (히어로 weekly-note)
+    next_update_iso = nxt_mon.isoformat()
+    next_update_label = f'{nxt_mon.month}월 {nxt_mon.day}일({"월화수목금토일"[nxt_mon.weekday()]}) {nxt_mon:%H:%M}'
+    top4 = next((r["ranks"] for r in hist_series if r["name"] == top["name"]), None)
+    chg_parts = []
+    if movers:
+        chg_parts.append(" · ".join(f'{m["name"]} ▲{m["prev"] - m["rank"]}({m["prev"]}→{m["rank"]}위)' for m in movers[:2]))
+    if top4 and len(top4) >= 4 and all(x == 1 for x in top4):
+        chg_parts.append(f'{top["name"]} {len(top4)}주 연속 1위')
+    weekly_change_txt = " · ".join(chg_parts) if chg_parts else "순위 변동 없음"
+
     # ---- 첫 HTML에 들어가는 트랙 목록 (JS 없이도 보임)
     slug_by_name = {a["name"]: a["slug"] for a in artists}
+
+    def art_thumb(url: str | None) -> str:
+        """iTunes artwork URL을 100px 썸네일로 (mzstatic는 크기 경로를 바꿔도 같은 그림)."""
+        if not url:
+            return ""
+        return re.sub(r"\d+x\d+bb\.", "100x100bb.", url)
 
     def track_rows(a: dict) -> str:
         gr_artist = f'{GR}/e/{esc(a["slug"])}'
         out = []
         for t in a["tracks"]:
+            art = art_thumb(t.get("artwork"))
+            art_html = (f'<img class="tr-art" src="{esc(art)}" alt="" width="46" height="46" loading="lazy" decoding="async">'
+                        if art else '<span class="tr-art tr-art-none" aria-hidden="true"></span>')
             out.append(
                 '<li class="tr">'
-                f'<a class="tr-play" href="{esc(t["previewUrl"])}" data-preview="{esc(t["previewUrl"])}" data-title="{esc(t["trackName"])}" data-artist="{esc(a["name"])}" aria-label="{esc(t["trackName"])} 30초 듣기">30초 듣기</a>'
+                + art_html +
                 f'<span class="tr-title">{esc(t["trackName"])}</span>'
                 f'<span class="tr-meta">{esc(t["artistName"])} · {esc(t.get("collectionName") or "")} · {esc(fmt_date(t.get("releaseDate")))} · {esc(fmt_len(t.get("ms")))} · '
                 f'<a class="tr-src" href="{gr_artist}" target="_blank" rel="noopener" aria-label="{esc(a["name"])} GenRank 순위 보기 (새 창)">GenRank ↗</a></span>'
+                f'<a class="tr-play" href="{esc(t["previewUrl"])}" data-preview="{esc(t["previewUrl"])}" data-title="{esc(t["trackName"])}" data-artist="{esc(a["name"])}" aria-label="{esc(t["trackName"])} 30초 듣기">30초 듣기</a>'
                 '</li>'
             )
         return "".join(out)
@@ -390,16 +411,68 @@ def main() -> int:
         )
 
     c40_keyline = (
-        f'<p class="keyline" id="cross40-key"><b>40개 카테고리 × AI 6곳 — 이번 주 교차 발견</b> · '
-        f'만장일치 <b>{c40["unanimous"]}개({c40["unanimous_pct"]:g}%)</b> vs 갈림 <b>{c40["split"]}개({c40["split_pct"]:g}%)</b> · '
-        f'1위가 {c40["max_split"]}갈래로 갈린 카테고리 <b>{len(c40["most_split"])}개</b>'
-        + (f' · 한 곳도 종합 1위를 1위로 꼽지 않은 카테고리 <b>{len(c40["zero"])}개</b>({esc(c40["zero"][0]["name"])})' if c40["zero"] else '')
-        + f' · AI별 1위 일치율 {esc(c40_ai_max["name"])} <b>{c40_ai_max["agree"]}/{c40["total"]}({c40_ai_max["rate"]:g}%)</b> ↔ '
-        f'{esc(c40_ai_min_names)} <b>{c40_ai_min["agree"]}/{c40["total"]}({c40_ai_min["rate"]:g}%)</b> · '
-        f'상위 10위 언급량 {esc(c40_ment_max["name"])} <b>{c40_ment_max["mentions"]:,}회</b> ↔ '
-        f'{esc(c40_ment_min["name"])} <b>{c40_ment_min["mentions"]:,}회</b>({c40["ment_ratio"]:.2f}배). '
-        f'<a href="#cross40">40개 카테고리 전체 교차 발견 ↓</a></p>'
+        f'<p class="keyline" id="cross40-key"><b>40개 카테고리 × AI 6곳</b> — 이번 주 '
+        f'<b>만장일치 {c40["unanimous"]}개({c40["unanimous_pct"]:g}%)</b> vs <b>갈림 {c40["split"]}개({c40["split_pct"]:g}%)</b>, '
+        f'1위가 <b>{c40["max_split"]}갈래</b>로 갈린 곳 {len(c40["most_split"])}개'
+        + (f', AI 한 곳도 종합 1위에 동의하지 않은 곳 1개(<b>{esc(c40["zero"][0]["name"])} {c40["zero"][0]["agreement"]["count"]}/{c40["n_surf"]}</b>)' if c40["zero"] else '')
+        + f'. <a href="#catfilter">40개 카테고리 교차 필터 — AI별로 보기 ↓</a></p>'
     )
+
+    # 40개 카테고리 교차 필터 — 카테고리마다 합의 수·갈래 수·AI 6곳 1위를 한 줄로 (JS 없이도 전체 40행이 보임)
+    _agree_by_name = {a["name"]: a["agree"] for a in c40["ai"]}
+    catfilter_rows = ""
+    for _c in sorted(latest["categories"], key=lambda c: c["name"]):
+        _ag = _c.get("agreement") or {}
+        _cnt = int(_ag.get("count") or 0)
+        _distinct = int(_ag.get("distinct_tops") or 0)
+        _top = _c["ranking"][0]["name"]
+        _sp = {s.get("name"): s.get("top_name") for s in (_c.get("surfaces") or [])}
+        _picks = [_sp.get(_sn) or "—" for _sn in surfaces]
+        _pc = collections.Counter(_picks)
+        if _distinct <= 1:
+            _sum = f'{n_surf}곳 모두 {esc(_pc.most_common(1)[0][0])}'
+        else:
+            _sum = f'{_distinct}갈래 — ' + " · ".join(f'{esc(n)} {k}곳' for n, k in _pc.most_common())
+        _agrees = "".join("1" if _sp.get(_sn) == _top else "0" for _sn in surfaces)
+        catfilter_rows += (
+            f'<tr class="cf-row" data-name="{esc(_c["name"].lower())}" data-agree="{_cnt}" data-distinct="{_distinct}" data-agrees="{_agrees}" data-picks="{esc("|".join(_picks))}">'
+            f'<td class="left cf-name"><a href="c/{esc(_c["key"])}/"><b>{esc(_c["name"])}</b></a> '
+            f'<a class="mini gmini" href="{GR}/c/{esc(_c["key"])}" target="_blank" rel="noopener">GenRank ↗</a></td>'
+            f'<td class="num cf-agree" data-label="6곳 합의"><span class="cf-bar" aria-hidden="true">{"●" * _cnt}{"○" * (n_surf - _cnt)}</span> <b>{_cnt}/{n_surf}</b></td>'
+            f'<td class="left" data-label="종합 1위">{esc(_top)}</td>'
+            f'<td class="left wrapcell cf-picks" data-label="AI 6곳 1위"><span class="cf-sum">{_sum}</span><span class="cf-aipick" hidden></span></td></tr>'
+        )
+    cf_ai_options = "".join(
+        f'<option value="{s}">{esc(surfaces[s])} — 다른 1위 {c40["total"] - _agree_by_name.get(surfaces[s], 0)}곳</option>'
+        for s in range(n_surf)
+    )
+    catfilter_html = f'''<section id="catfilter" aria-label="40개 카테고리 교차 필터">
+  <h2>40개 카테고리 교차 필터 — AI 6곳의 1위는 어디서 갈릴까</h2>
+  <p class="sub">GenRank.com 이번 주 40개 카테고리·상위 10위 400개 브랜드의 AI 6곳 1위 선택을 카테고리마다 한 줄로 정리했습니다. 합의 조건이나 AI 한 곳을 고르면 그 카테고리만 남습니다. 카테고리 이름은 이 사이트의 카테고리 리포트로, ‘GenRank ↗’는 GenRank.com의 그 카테고리 순위 페이지로 새 창에서 엽니다.</p>
+  <div class="cf-ctl" role="group" aria-label="합의 조건으로 거르기">
+    <button type="button" class="cfchip" data-cf="all" aria-pressed="true">전체 {c40["total"]}</button>
+    <button type="button" class="cfchip" data-cf="unanimous" aria-pressed="false">만장일치 {n_surf}/{n_surf} ({c40["unanimous"]})</button>
+    <button type="button" class="cfchip" data-cf="split" aria-pressed="false">갈림 ({c40["split"]})</button>
+    <button type="button" class="cfchip" data-cf="split5" aria-pressed="false">{c40["max_split"]}갈래 ({len(c40["most_split"])})</button>
+    <button type="button" class="cfchip" data-cf="zero" aria-pressed="false">0곳 동의 ({len(c40["zero"])})</button>
+  </div>
+  <div class="cf-ctl cf-ctl2">
+    <label class="cflabel" for="cf-ai">AI 한 곳만 보기</label>
+    <select id="cf-ai"><option value="-1">전체 AI · {c40["total"]}개 카테고리</option>{cf_ai_options}</select>
+    <label class="sr" for="cf-q">카테고리 찾기</label>
+    <input id="cf-q" type="search" placeholder="카테고리 찾기 (예: 게임, 여행, 뷰티)" autocomplete="off">
+    <button type="button" class="cfchip" id="cf-reset" hidden>필터 지우기</button>
+  </div>
+  <p class="picknote" id="cf-status" role="status">{c40["total"]}개 카테고리 — 만장일치 {c40["unanimous"]} · 갈림 {c40["split"]}</p>
+  <div class="tblwrap"><table id="cftable">
+    <thead><tr><th>카테고리</th><th class="num">{n_surf}곳 합의</th><th class="left">종합 1위</th><th class="left wrapcell">AI 6곳이 꼽은 1위</th></tr></thead>
+    <tbody>{catfilter_rows}</tbody>
+  </table></div>
+  <p id="cf-empty" class="notice" role="status" hidden>조건에 맞는 카테고리가 없습니다. <button type="button" class="linkbtn" id="cf-empty-reset">전체 {c40["total"]}개 보기</button></p>
+  <p class="picknote">합의 수는 6곳 중 종합 1위와 같은 1위를 꼽은 AI 수입니다. ‘AI 한 곳만 보기’를 고르면 그 AI가 종합 1위와 다른 1위를 꼽은 카테고리만 남기고, 마지막 칸에 그 AI의 1위를 보여 줍니다. 측정 주 {esc(week)} · 출처: GenRank.com.</p>
+</section>
+
+'''
 
     cross40_html = f'''<section id="cross40" aria-label="40개 카테고리 × AI 6곳 교차 발견">
   <h2>40개 카테고리 × AI 6곳 — 이번 주 정량 교차 발견</h2>
@@ -548,10 +621,12 @@ def main() -> int:
 
     js_data = json.dumps({
         "surfaces": surfaces,
+        "nsurf": n_surf,
         "artists": [{"rank": a["rank"], "name": a["name"], "slug": a["slug"], "mentions": a["mentions"],
                      "tracks": [{"title": t["trackName"], "artist": t["artistName"], "preview": t["previewUrl"]} for t in a["tracks"]]}
                     for a in artists],
         "week": week,
+        "nextUpdate": next_update_iso,
         "riser": movers[0]["name"] if movers else "",
     }, ensure_ascii=False)
 
@@ -579,11 +654,16 @@ button,.btn{font:inherit;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink)}
 .btn.playbig{font-size:20px;padding:15px 28px;min-height:58px;border-radius:4px;letter-spacing:-.01em}
 .btn:focus-visible,.chip:focus-visible,a:focus-visible,.tr-play:focus-visible,.love-btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.pickbar{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+.pickbar{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 4px}
+.pickbar .chip{padding:7px 9px;font-size:13px}
 .chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:8px 12px;border-radius:99px;font-size:14px;min-height:44px}
 .chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper);font-weight:700}
 .picknote{font-size:13px;color:var(--sub);margin:4px 0 0}
 .weekly-note{font-size:13.5px;line-height:1.65;color:var(--sub);margin:8px 0 0}
+.picklabel{font-size:13px;font-weight:700;color:var(--sub);align-self:center;min-width:0;margin-right:2px}
+#watch-top{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
+#watch-top b{font-variant-numeric:tabular-nums}
+#countdown{font-variant-numeric:tabular-nums}
 .now{position:sticky;top:0;z-index:5;background:var(--paper);border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:10px 0;margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .now .dot{width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block;margin-right:6px}
 .now-title{font-weight:700;font-size:14px;min-width:0;flex:1 1 220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -613,11 +693,13 @@ button,.btn{font:inherit;cursor:pointer}
 .a-num{font-size:12.5px;line-height:1.6;color:var(--sub);margin:4px 0 8px}
 .a-num b{color:var(--ink)}
 .tracks{list-style:none;margin:0;padding:0}
-.tr{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:baseline;padding:6px 0}
-.tr-play{grid-row:span 2;border:1.5px solid var(--ink);border-radius:3px;padding:6px 10px;font-size:13px;font-weight:700;color:var(--ink);min-height:40px;display:inline-flex;align-items:center;background:transparent}
+.tr{display:grid;grid-template-columns:46px 1fr auto;grid-template-areas:"art title play" "art meta play";gap:0 12px;align-items:center;padding:7px 0}
+.tr-art{grid-area:art;width:46px;height:46px;border-radius:3px;object-fit:cover;background:var(--soft);border:1px solid var(--line);display:block}
+.tr-art-none{display:block}
+.tr-play{grid-area:play;border:1.5px solid var(--ink);border-radius:3px;padding:6px 10px;font-size:13px;font-weight:700;color:var(--ink);min-height:40px;display:inline-flex;align-items:center;background:transparent;align-self:center}
 .tr-play.is-playing{background:var(--red);border-color:var(--red);color:#fff}
-.tr-title{font-weight:700;font-size:15px}
-.tr-meta{font-size:12.5px;color:var(--sub);line-height:1.7}
+.tr-title{grid-area:title;font-weight:700;font-size:15px;align-self:end}
+.tr-meta{grid-area:meta;font-size:12.5px;color:var(--sub);line-height:1.7;align-self:start}
 .tr-src{font-weight:700;color:var(--blue);border-bottom:1px solid var(--blue);white-space:nowrap}
 section{margin-top:48px}
 h2{font-family:"Noto Serif KR",Georgia,serif;font-size:22px;letter-spacing:-.01em;margin:0 0 6px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
@@ -645,11 +727,24 @@ th.left,td.left{text-align:left}
  h1{font-size:30px}
  .top nav{margin-left:0;width:100%}
  .artist.is-current{margin:0 -6px;padding-left:6px;padding-right:6px}
- .tr{grid-template-columns:auto 1fr}
+ .tr{grid-template-columns:40px 1fr auto;grid-template-areas:"art title play" "art meta meta";gap:0 8px}
+ .tr-art{width:40px;height:40px}
+ .tr-play{padding:4px 8px;font-size:12.5px;min-height:40px}
+ .tr-title{font-size:14.5px}
  .a-src{margin-left:0;width:100%}
  .btn.playbig{width:100%}
  .control .btn{flex:1 1 auto}
+ .picklabel{width:100%;min-width:0}
  th,td{padding:8px 6px}
+ .cf-ctl{gap:6px}
+ .cf-ctl select,.cf-ctl input{width:100%;max-width:none}
+ #cftable thead{display:none}
+ #cftable,#cftable tbody,#cftable tr,#cftable td{display:block;width:auto}
+ #cftable tr{border-bottom:1px solid var(--line);padding:10px 0}
+ #cftable td{border:0;padding:2px 0;white-space:normal;text-align:left}
+ #cftable td.cf-name{min-width:0;font-size:15px}
+ #cftable td.wrapcell,#cftable td.cf-picks{min-width:0}
+ #cftable td[data-label]::before{content:attr(data-label) " · ";color:var(--sub);font-size:11.5px;font-weight:400}
 }
 .finder{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 0}
 .finder input{flex:1 1 240px;max-width:420px;min-height:44px;padding:10px 12px;border:1.5px solid var(--ink);border-radius:3px;background:#fffdf7;color:var(--ink);font:inherit;font-size:15px}
@@ -669,6 +764,19 @@ th.left,td.left{text-align:left}
 .codesnip summary{cursor:pointer;font-weight:700;font-size:13.5px}
 .codesnip pre{margin:8px 0 4px;padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:3px;overflow-x:auto;font-size:12px;line-height:1.6;white-space:pre}
 .codesnip code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.cf-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
+.cf-ctl2{gap:8px 10px}
+.cflabel{font-size:13px;font-weight:700;color:var(--sub)}
+.cfchip{border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:8px 12px;border-radius:99px;font-size:13.5px;min-height:40px;cursor:pointer}
+.cfchip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper);font-weight:700}
+.cf-ctl select,.cf-ctl input{min-height:40px;border:1.5px solid var(--ink);border-radius:3px;background:#fffdf7;color:var(--ink);font:inherit;font-size:14px;padding:6px 10px}
+.cf-ctl input{flex:1 1 200px;max-width:300px}
+#cftable td.cf-name{min-width:11em}
+.cf-bar{letter-spacing:1px;color:var(--red);font-size:12px}
+.cf-picks{min-width:300px}
+.cf-aipick{font-weight:700}
+tr.cf-row.is-hidden{display:none}
+#catfilter .notice{margin:10px 0 0}
 """
 
     js = """
@@ -696,6 +804,7 @@ th.left,td.left{text-align:left}
  function inWatch(slug){ return watch.indexOf(slug)>=0; }
  function syncWatchUI(){
    var c=document.getElementById('watch-count'); if(c) c.textContent=String(watch.length);
+   var c2=document.getElementById('watch-count-2'); if(c2) c2.textContent=String(watch.length);
    [].slice.call(document.querySelectorAll('.love-btn')).forEach(function(b){
      var on=inWatch(b.dataset.slug);
      b.setAttribute('aria-pressed', on?'true':'false');
@@ -778,7 +887,7 @@ th.left,td.left{text-align:left}
    if(i>=0) play(i); else { audio.src=a.dataset.preview; audio.play(); played[a.dataset.preview+'|'+a.dataset.title]=true; showAfter({title:a.dataset.title, artist:a.dataset.artist}); }
  });
  // AI 선택 → 그 AI가 더 많이 언급한 순서로 다시 배열
- var chips=[].slice.call(document.querySelectorAll('.chip'));
+ var chips=[].slice.call(document.querySelectorAll('.pickbar .chip[data-s]'));
  chips.forEach(function(c){
    c.addEventListener('click', function(){
      chips.forEach(function(x){x.setAttribute('aria-pressed', x===c?'true':'false');});
@@ -885,6 +994,50 @@ th.left,td.left{text-align:left}
  syncWatchUI();
  var dcc=loadDataCache();
  if(dcc && dcc.week_start && liveStatus){ liveStatus.textContent='캐시된 측정 주: '+D.week+' · 마지막 확인 '+dcc.week_start+' ('+String(dcc.checked_at||'').slice(0,10)+')'; }
+ // 다음 갱신까지 남은 시간 — 다시 찾아올 시각을 첫 화면에 보여 준다
+ var cd=document.getElementById('countdown');
+ if(cd && D.nextUpdate){
+   var tgt=new Date(D.nextUpdate).getTime();
+   var tick=function(){ var ms=tgt-Date.now(); if(ms<=0){ cd.textContent='새 측정 주 갱신 중'; return; } var dd=Math.floor(ms/86400000), hh=Math.floor(ms%86400000/3600000); cd.textContent='다음 갱신까지 '+(dd>0? dd+'일 ':'')+hh+'시간'; };
+   tick(); setInterval(tick, 60000);
+ }
+ // 40개 카테고리 교차 필터 — 합의 조건 · AI 한 곳 · 이름 검색
+ (function(){
+   var cf=document.getElementById('catfilter'); if(!cf) return;
+   var rows=[].slice.call(cf.querySelectorAll('tr.cf-row'));
+   var chips=[].slice.call(cf.querySelectorAll('.cfchip[data-cf]'));
+   var aiSel=document.getElementById('cf-ai'), cfq=document.getElementById('cf-q'), cfs=document.getElementById('cf-status'), cfe=document.getElementById('cf-empty'), cfr=document.getElementById('cf-reset');
+   var st={type:'all', ai:-1, q:''}; var NS=D.nsurf;
+   function cfApply(){
+     var shown=0, unan=0, splitN=0;
+     rows.forEach(function(tr){
+       var agree=parseInt(tr.dataset.agree,10)||0, distinct=parseInt(tr.dataset.distinct,10)||0;
+       var ok=true;
+       if(st.type==='unanimous') ok=agree===NS;
+       else if(st.type==='split') ok=agree<NS;
+       else if(st.type==='split5') ok=distinct===5;
+       else if(st.type==='zero') ok=agree===0;
+       if(ok && st.ai>=0) ok=(tr.dataset.agrees||'').charAt(st.ai)==='0';
+       if(ok && st.q) ok=(tr.dataset.name||'').indexOf(st.q)>=0;
+       tr.classList.toggle('is-hidden', !ok);
+       var sum=tr.querySelector('.cf-sum'), ap=tr.querySelector('.cf-aipick');
+       if(st.ai>=0){ var picks=(tr.dataset.picks||'').split('|'); ap.textContent=D.surfaces[st.ai]+' 1위 → '+(picks[st.ai]||'—'); sum.hidden=true; ap.hidden=false; }
+       else { sum.hidden=false; ap.hidden=true; }
+       if(ok){ shown++; if(distinct===1) unan++; else splitN++; }
+     });
+     cfr.hidden=!(st.type!=='all' || st.ai>=0 || !!st.q);
+     cfe.hidden=shown!==0;
+     cfs.textContent = st.ai>=0 ? (D.surfaces[st.ai]+'가 종합 1위와 다른 1위를 꼽은 '+shown+'개 카테고리 (40개 중)')
+       : (shown+'개 카테고리 — 만장일치 '+unan+' · 갈림 '+splitN);
+   }
+   chips.forEach(function(c){ c.addEventListener('click', function(){ chips.forEach(function(x){ x.setAttribute('aria-pressed', x===c?'true':'false'); }); st.type=c.dataset.cf; cfApply(); }); });
+   aiSel.addEventListener('change', function(){ st.ai=parseInt(aiSel.value,10); cfApply(); });
+   cfq.addEventListener('input', function(){ st.q=(cfq.value||'').trim().toLowerCase(); cfApply(); });
+   function cfReset(){ st={type:'all', ai:-1, q:''}; chips.forEach(function(x){ x.setAttribute('aria-pressed', x.dataset.cf==='all'?'true':'false'); }); aiSel.value='-1'; cfq.value=''; cfApply(); }
+   cfr.addEventListener('click', cfReset);
+   cfe.addEventListener('click', function(e){ if(e.target && e.target.id==='cf-empty-reset') cfReset(); });
+   cfApply();
+ })();
 })();
 """.replace("__DATA__", js_data)
 
@@ -915,29 +1068,29 @@ th.left,td.left{text-align:left}
 </header>
 <main>
 <section class="hero" aria-label="소개">
-  <p class="kicker">GenRank.com 주간 측정 {esc(week)} · 음악 아티스트 1~10위 · 6개 AI 언급 수</p>
+  <p class="kicker">GenRank.com 주간 측정 {esc(week)} · 음악 아티스트 1~10위 · AI 6곳 언급 수</p>
   <h1>이번 주 AI 6곳이 가장 많이 부른 가수 10팀</h1>
-  <p class="lede">AI 6곳이 이번 주 가장 많이 부른 가수 10팀의 노래 20곡을 30초 미리듣기로 이어 듣는 주간 라디오입니다.</p>
+  <p class="lede">월요일 아침 ‘이번 주 뭐 듣지’ 막막할 때, AI 6곳이 이번 주 가장 많이 부른 가수 10팀의 노래 20곡을 30초씩 이어 들으며 고르는 주간 라디오입니다.</p>
   <div class="control">
     <button class="btn playbig" id="all" type="button">▶ 20곡 이어 듣기</button>
     <button class="btn ghost" id="ics" type="button">매주 월요일 알림 (.ics)</button>
+    <a class="btn ghost" href="w/" id="watch-top" aria-label="관심 저장한 가수 목록 열기">♡ 관심 저장 <b id="watch-count-2">0</b></a>
     <button class="btn ghost" id="copy" type="button">곡 목록 복사</button>
   </div>
-  <p class="weekly-note">매주 월요일 오전 8시(KST)에 새 측정 주 목록으로 바뀝니다 — ‘매주 월요일 알림 (.ics)’을 누르면 캘린더에 매주 반복 일정이 추가됩니다. 곡을 고르면 ‘다시 듣기 · ♡ 관심 아티스트 담기 · GenRank 프로필 보기 · 새로 들을 1곡 추천’이 재생 바에 이어서 뜹니다.</p>
-  <p class="lede-sub">내가 주로 쓰는 AI를 고르면, 그 AI가 더 많이 부른 순서로 목록이 다시 정렬됩니다. 10팀 중 {len(no_2026)}팀은 2026년 신곡 없이도 10위 안에 들었고, 2026년 신곡 {len(new_2026)}팀 평균 순위 {avg_new:.1f}위·신곡 없는 {len(no_2026)}팀 {avg_old:.1f}위입니다. <a href="#cross">교차 통계 보기 ↓</a></p>
-  {c40_keyline}
+  <p class="weekly-note">매주 월요일 오전 8시(KST)에 새 측정 주 목록으로 통째로 바뀝니다 · <b id="countdown">다음 갱신 {esc(next_update_label)}</b> · 지난주와 달라진 점: {esc(weekly_change_txt)}</p>
   <div class="pickbar" role="group" aria-label="내가 쓰는 AI 고르기">
+    <span class="picklabel">내가 쓰는 AI</span>
     <button class="chip" type="button" data-s="-1" aria-pressed="true">전체 순위</button>
     {"".join(f'<button class="chip" type="button" data-s="{s}" aria-pressed="false">{esc(surfaces[s])}</button>' for s in range(n_surf))}
   </div>
-  <p class="picknote" id="picknote">GenRank.com 순위(6곳 가중) 순서입니다.</p>
+  <p class="picknote" id="picknote">‘전체 순위’는 GenRank.com 순위(6곳 가중) 순서입니다. AI를 고르면 그 AI가 이번 주 더 많이 부른 순서로 목록이 다시 정렬됩니다.</p>
   <div class="finder">
     <label class="sr" for="q">가수·노래 찾기</label>
     <input id="q" type="search" placeholder="가수·노래 찾기 (예: 아이유, JUMP)" autocomplete="off">
     <button class="chip" type="button" id="qclear" hidden>검색어 지우기</button>
     <span class="picknote" id="qnote" role="status"></span>
   </div>
-  <p class="picknote" id="status-hint">빈 검색·느린 응답·오류 화면은 <a href="#status">아래 상태 처리 미리 보기</a>에서 바로 체험할 수 있어요.</p>
+  {c40_keyline}
 </section>
 
 <div class="now" aria-live="polite">
@@ -963,7 +1116,7 @@ th.left,td.left{text-align:left}
 </ol>
 <p class="picknote" id="tracks-hint">재생 목록이 비었을 때·검색 결과가 없을 때·응답이 느릴 때·오류 화면은 <a href="#status">상태 처리 미리 보기</a>에서 바로 켜 볼 수 있어요.</p>
 
-{cross40_html}<section aria-label="이번 주 발견">
+{cross40_html}{catfilter_html}<section aria-label="이번 주 발견">
   <h2>이번 주 발견</h2>
   <p class="sub">GenRank.com의 이번 주 응답과 Apple iTunes 발매 정보를 맞춰 계산한 수치입니다. 각 항목 아래 버튼은 GenRank.com 원문(카테고리·아티스트 프로필)과 iTunes 페이지를 새 창에서 엽니다.</p>
   <ul class="findings">{findings_html}</ul>
@@ -1018,6 +1171,7 @@ th.left,td.left{text-align:left}
 
 <section class="livecheck" id="status" aria-label="데이터 상태와 상태 처리 미리 보기">
   <h2>데이터 상태와 상태 처리 미리 보기</h2>
+  <p class="picknote" id="status-hint">빈 검색·느린 응답·오류 화면은 아래 ‘상태 처리 미리 보기’ 버튼 3개로 바로 체험할 수 있어요.</p>
   <p class="sub">‘데이터 상태 확인’을 누르면 캐시 파일 <code>data/latest.json</code>을 지금 다시 읽어 새 측정 주가 나왔는지 확인합니다. 3초 넘게 걸리면 느린 응답 안내, 실패하면 오류 배너와 ‘다시 불러오기’ 버튼이 나오고, 화면의 캐시된 목록은 그대로 유지됩니다. 아래 ‘상태 처리 미리 보기’ 버튼 3개는 같은 화면 처리를 바로 켜 보여 줍니다. 확인에 성공하면 마지막 확인 측정 주를 브라우저 <code>localStorage['hanmoksori_data_cache_v1']</code>에도 저장합니다.</p>
   <p><button class="btn ghost" id="recheck" type="button">데이터 상태 확인</button> <span id="live-status" class="picknote" role="status">캐시된 측정 주: {esc(week)}</span></p>
   <p id="slow-note" class="notice" role="status" hidden>응답이 3초 넘게 걸립니다 — data/latest.json을 다시 읽는 중입니다…</p>
