@@ -270,10 +270,21 @@ def main() -> int:
     top4 = next((r["ranks"] for r in hist_series if r["name"] == top["name"]), None)
     chg_parts = []
     if movers:
-        chg_parts.append(" · ".join(f'{m["name"]} ▲{m["prev"] - m["rank"]}({m["prev"]}→{m["rank"]}위)' for m in movers[:2]))
+        chg_parts.append(" · ".join(
+            f'{m["name"]} ▲{m["prev"] - m["rank"]}({m["prev"]}→{m["rank"]}위){" 새 진입" if m["prev"] > 10 else ""}'
+            for m in movers[:2]))
     if top4 and len(top4) >= 4 and all(x == 1 for x in top4):
         chg_parts.append(f'{top["name"]} {len(top4)}주 연속 1위')
     weekly_change_txt = " · ".join(chg_parts) if chg_parts else "순위 변동 없음"
+    # 지난주 10위 밖에서 이번 주 1~10위로 새로 들어온 팀 — 곡 행에 NEW 표시
+    new_entries = [a for a in artists if a["prev"] is not None and a["prev"] > 10]
+    # 라디오 채널 프리셋용 — AI 6곳 모두가 1위로 꼽은 가수(들), 그리고 기본 AI(GPT-6 Luna) 상위 5팀
+    unanimous_names = [a["name"] for a in artists
+                       if all(a["mentions"][s] == max(x["mentions"][s] for x in artists) for s in range(n_surf))]
+    unanimous_tracks = sum(len(a["tracks"]) for a in artists if a["name"] in unanimous_names)
+    unanimous_label = "·".join(unanimous_names)
+    top5_0 = sorted(artists, key=lambda a: (-a["mentions"][0], a["rank"]))[:5]
+    top5_0_tracks = sum(len(a["tracks"]) for a in top5_0)
 
     # ---- 첫 HTML에 들어가는 트랙 목록 (JS 없이도 보임)
     slug_by_name = {a["name"]: a["slug"] for a in artists}
@@ -284,17 +295,18 @@ def main() -> int:
             return ""
         return re.sub(r"\d+x\d+bb\.", "100x100bb.", url)
 
-    def track_rows(a: dict) -> str:
+    def track_rows(a: dict, is_new: bool = False) -> str:
         gr_artist = f'{GR}/e/{esc(a["slug"])}'
         out = []
         for t in a["tracks"]:
             art = art_thumb(t.get("artwork"))
             art_html = (f'<img class="tr-art" src="{esc(art)}" alt="" width="46" height="46" loading="lazy" decoding="async">'
                         if art else '<span class="tr-art tr-art-none" aria-hidden="true"></span>')
+            new_tag = ' <span class="new-tag" title="지난주 10위 밖에서 새 진입">NEW</span>' if is_new else ''
             out.append(
                 '<li class="tr">'
                 + art_html +
-                f'<span class="tr-title">{esc(t["trackName"])}</span>'
+                f'<span class="tr-title">{esc(t["trackName"])}{new_tag}</span>'
                 f'<span class="tr-meta">{esc(t["artistName"])} · {esc(t.get("collectionName") or "")} · {esc(fmt_date(t.get("releaseDate")))} · {esc(fmt_len(t.get("ms")))} · '
                 f'<a class="tr-src" href="{gr_artist}" target="_blank" rel="noopener" aria-label="{esc(a["name"])} GenRank 순위 보기 (새 창)">GenRank ↗</a></span>'
                 f'<a class="tr-play" href="{esc(t["previewUrl"])}" data-preview="{esc(t["previewUrl"])}" data-title="{esc(t["trackName"])}" data-artist="{esc(a["name"])}" aria-label="{esc(t["trackName"])} 30초 듣기">30초 듣기</a>'
@@ -305,16 +317,18 @@ def main() -> int:
     def artist_li(a: dict, i: int) -> str:
         d = a["prev"] - a["rank"]
         delta = f'<span class="up">▲{d}</span>' if d > 0 else (f'<span class="down">▼{-d}</span>' if d < 0 else '<span class="same">–</span>')
+        is_new = a["prev"] is not None and a["prev"] > 10
+        new_badge = (f' <span class="new-tag">NEW · 지난주 {a["prev"]}위 → 이번 주 {a["rank"]}위 새 진입</span>' if is_new else '')
         return (
-            f'<li class="artist" data-i="{i}">'
+            f'<li class="artist{" is-new" if is_new else ""}" data-i="{i}">'
             f'<div class="a-head"><span class="a-rank">1위'.replace("1위", f'{a["rank"]}위') + '</span>'
             f'<input type="checkbox" class="a-check" id="a{i}" checked aria-label="재생 목록에 포함">'
-            f'<label class="a-name" for="a{i}">{esc(a["name"])}</label> {delta}'
+            f'<label class="a-name" for="a{i}">{esc(a["name"])}</label> {delta}{new_badge}'
             f'<button type="button" class="love-btn" data-slug="{esc(a["slug"])}" data-name="{esc(a["name"])}" aria-pressed="false" aria-label="{esc(a["name"])} 관심 아티스트 담기">♡</button>'
             f'<a class="a-src" href="{GR}/e/{esc(a["slug"])}" target="_blank" rel="noopener" aria-label="{esc(a["name"])} GenRank 프로필 보기 (새 창)">GenRank 프로필 보기 ↗</a></div>'
             f'<p class="a-num">이번 주 6곳 언급 <b>{a["total"]}</b>회 · 점수 {a["score"]:.2f} · AI별 '
             + " / ".join(f'{esc(surfaces[s])} {a["mentions"][s]}' for s in range(n_surf)) + '</p>'
-            f'<ol class="tracks">{track_rows(a)}</ol></li>'
+            f'<ol class="tracks">{track_rows(a, is_new)}</ol></li>'
         )
 
     artist_items = "".join(artist_li(a, i) for i, a in enumerate(artists))
@@ -510,12 +524,15 @@ def main() -> int:
         "     clearTimeout(slow); slowNote.hidden=true; errBanner.hidden=false;",
         "     liveStatus.textContent='확인 실패 — 캐시된 화면은 그대로 동작합니다.';",
         "   });",
+        "   if(term && shown===0){ emptySearch.hidden=false; emptySearch.innerHTML=esc(term)+'와 맞는 가수·노래가 없습니다. <button type=\"button\" class=\"linkbtn\" id=\"qz\">검색어 지우기</button>를 누르면 10팀 20곡이 돌아옵니다.'; }",
+        "   else { emptySearch.hidden=true; emptySearch.innerHTML=''; }",
+        "   emptyList.hidden = any || !!((q.value||'').trim());",
         "document.getElementById('retry').addEventListener('click', checkData);",
     ])
     code_snippet_html = (
-        '<details class="codesnip" id="codesnip-wrap" open><summary>실제 상태 처리 코드 — index.html 인라인 JS 그대로 (9줄, 가독성을 위해 then 안의 측정 주 비교·저장 줄만 생략)</summary>\n'
+        '<details class="codesnip" id="codesnip-wrap" open><summary>실제 상태 처리 코드 — index.html 인라인 JS 그대로 (12줄, 가독성을 위해 then 안의 측정 주 비교·저장 줄만 생략)</summary>\n'
         f'<pre><code id="codesnip">{esc(code_snippet)}</code></pre>\n'
-        '<p class="picknote">1줄 3초 타이머 → <code>#slow-note</code> 표시 · 5~7줄 <code>.catch</code> → <code>#error-banner</code> 표시 · 9줄 <code>#retry</code> 클릭 → <code>checkData()</code> 다시 실행. 위 ‘상태 처리 미리 보기’ 버튼과 ‘데이터 상태 확인’이 모두 이 함수를 씁니다.</p></details>'
+        '<p class="picknote">1줄 3초 타이머 → <code>#slow-note</code> 표시 · 5~7줄 <code>.catch</code> → <code>#error-banner</code> 표시 · 9~11줄 빈 검색·빈 목록 안내(<code>#empty-search</code>·<code>#empty-list</code>) · 12줄 <code>#retry</code> 클릭 → <code>checkData()</code> 다시 실행. 위 ‘상태 처리 미리 보기’ 버튼과 ‘데이터 상태 확인’이 모두 이 함수를 씁니다.</p></details>'
     )
 
     # 발견 문장
@@ -628,6 +645,7 @@ def main() -> int:
         "week": week,
         "nextUpdate": next_update_iso,
         "riser": movers[0]["name"] if movers else "",
+        "unanimous": unanimous_names,
     }, ensure_ascii=False)
 
     css = """
@@ -661,12 +679,17 @@ button,.btn{font:inherit;cursor:pointer}
 .picknote{font-size:13px;color:var(--sub);margin:4px 0 0}
 .weekly-note{font-size:13.5px;line-height:1.65;color:var(--sub);margin:8px 0 0}
 .picklabel{font-size:13px;font-weight:700;color:var(--sub);align-self:center;min-width:0;margin-right:2px}
+.channels{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.ch-btn{border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:8px 14px;border-radius:99px;font-size:13.5px;font-weight:700;min-height:44px;cursor:pointer}
+.ch-btn[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.new-tag{display:inline-block;background:var(--red);color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;padding:1px 6px;border-radius:2px;vertical-align:middle;white-space:nowrap}
 #watch-top{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
 #watch-top b{font-variant-numeric:tabular-nums}
 #countdown{font-variant-numeric:tabular-nums}
 .now{position:sticky;top:0;z-index:5;background:var(--paper);border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:10px 0;margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .now .dot{width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block;margin-right:6px}
 .now-title{font-weight:700;font-size:14px;min-width:0;flex:1 1 220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now-pos{font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;min-width:52px;text-align:right}
 .now-time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--sub);min-width:84px;text-align:right}
 .now button{background:transparent;border:1.5px solid var(--ink);border-radius:3px;min-height:40px;padding:6px 12px;font-weight:700;font-size:13px}
 .afterbar{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-top:8px;border-top:1px solid var(--line)}
@@ -675,6 +698,8 @@ button,.btn{font:inherit;cursor:pointer}
 .now .afterbar button[aria-pressed="true"]{border-color:var(--red);color:var(--red)}
 #bar{display:block;width:100%;height:3px;background:var(--line)}
 #bar i{display:block;height:100%;width:0;background:var(--red)}
+.playline{font-size:13px;line-height:1.6;color:var(--sub);margin:6px 0 0}
+.playline b{color:var(--ink);font-weight:700}
 #tracks{list-style:none;margin:8px 0 0;padding:0}
 .artist{padding:20px 0 16px;border-bottom:1px solid var(--line)}
 .artist.is-hidden{display:none}
@@ -735,6 +760,12 @@ th.left,td.left{text-align:left}
  .btn.playbig{width:100%}
  .control .btn{flex:1 1 auto}
  .picklabel{width:100%;min-width:0}
+ .now button{min-height:44px;min-width:44px}
+ .tr-play{min-height:44px}
+ .love-btn{min-height:44px;min-width:44px}
+ .a-src,.gbtn,.f-src{min-height:44px}
+ .cfchip,.cf-ctl select,.cf-ctl input{min-height:44px}
+ .ch-btn{min-height:44px;padding:8px 12px;font-size:13px}
  th,td{padding:8px 6px}
  .cf-ctl{gap:6px}
  .cf-ctl select,.cf-ctl input{width:100%;max-width:none}
@@ -777,6 +808,9 @@ th.left,td.left{text-align:left}
 .cf-aipick{font-weight:700}
 tr.cf-row.is-hidden{display:none}
 #catfilter .notice{margin:10px 0 0}
+@media (max-width:520px){
+ .cfchip,.cf-ctl select,.cf-ctl input{min-height:44px}
+}
 """
 
     js = """
@@ -859,9 +893,21 @@ tr.cf-row.is-hidden{display:none}
    [].slice.call(tracksEl.querySelectorAll('.artist.is-current')).forEach(function(x){x.classList.remove('is-current');});
    if(a){a.el.classList.add('is-playing'); var art=a.el.closest('.artist'); if(art) art.classList.add('is-current');}
  }
+ function updatePlayerLine(){
+   var cp=document.getElementById('curpos'); if(cp) cp.textContent=(idx>=0&&order[idx])?(idx+1)+' / '+order.length:'0 / '+order.length;
+   var nu=document.getElementById('nextup');
+   if(nu){
+     if(idx>=0 && order.length){
+       if(order.length>1){ var nt=order[(idx+1)%order.length]; nu.textContent=(idx+1<order.length?'다음 → ':'한 바퀴 돌아 → ')+nt.title+' — '+nt.artist; }
+       else { nu.textContent='이 곡이 마지막 곡입니다'; }
+     } else { nu.textContent='▶ 20곡 이어 듣기를 누르면 30초 뒤 다음 곡으로 자동으로 넘어갑니다'; }
+   }
+ }
  function play(i){
    if(i<0||i>=order.length) return;
    idx=i; var t=order[idx];
+   bar.style.width='0%'; var pb=document.getElementById('bar'); if(pb) pb.setAttribute('aria-valuenow','0');
+   updatePlayerLine();
    audio.src=t.url; audio.play().then(function(){playing=true; mark(t); cur.textContent=t.title+' — '+t.artist; btn.textContent='일시정지';}).catch(function(){ playing=false; btn.textContent='재생'; cur.textContent='브라우저가 재생을 막았습니다. 곡의 30초 듣기를 눌러 주세요.'; });
    played[t.url+'|'+t.title]=true;
    showAfter(t);
@@ -869,7 +915,7 @@ tr.cf-row.is-hidden{display:none}
  function next(){ if(!order.length) return; play((idx+1)%order.length); }
  function prev(){ if(!order.length) return; play((idx-1+order.length)%order.length); }
  audio.addEventListener('ended', function(){ if(idx>=0 && order[idx]) showAfter(order[idx]); if(playing) next(); });
- audio.addEventListener('timeupdate', function(){ if(audio.duration){ bar.style.width=Math.min(100, audio.currentTime/audio.duration*100)+'%'; tEl.textContent=Math.floor(audio.currentTime)+'초 / '+Math.floor(audio.duration)+'초'; } });
+ audio.addEventListener('timeupdate', function(){ if(audio.duration){ bar.style.width=Math.min(100, audio.currentTime/audio.duration*100)+'%'; tEl.textContent=Math.floor(audio.currentTime)+'초 / '+Math.floor(audio.duration)+'초'; var pb=document.getElementById('bar'); if(pb) pb.setAttribute('aria-valuenow', String(Math.floor(audio.currentTime))); } });
  btn.addEventListener('click', function(){ if(!playing){ if(idx<0||!audio.src) play(0); else { audio.play(); playing=true; btn.textContent='일시정지'; } } else { audio.pause(); playing=false; btn.textContent='재생'; } });
  document.getElementById('next').addEventListener('click', next);
  document.getElementById('prev').addEventListener('click', prev);
@@ -886,23 +932,72 @@ tr.cf-row.is-hidden{display:none}
    buildOrder(); var i=order.findIndex(function(x){return x.url===a.dataset.preview && x.title===a.dataset.title;});
    if(i>=0) play(i); else { audio.src=a.dataset.preview; audio.play(); played[a.dataset.preview+'|'+a.dataset.title]=true; showAfter({title:a.dataset.title, artist:a.dataset.artist}); }
  });
- // AI 선택 → 그 AI가 더 많이 언급한 순서로 다시 배열
+ // AI 선택 → 그 AI가 더 많이 언급한 순서로 다시 배열 (마지막 선택은 localStorage에 저장)
  var chips=[].slice.call(document.querySelectorAll('.pickbar .chip[data-s]'));
+ var chBtns=[].slice.call(document.querySelectorAll('.ch-btn[data-ch]'));
+ var chMode='all'; var curS=-1; var lastAI=0;
+ var AKEY='hanmoksori_ai_v1';
+ try{ var la=parseInt(localStorage.getItem(AKEY)||'0',10); if(!isNaN(la)&&la>=0&&la<D.nsurf) lastAI=la; }catch(e){}
+ function saveAI(s){ lastAI=s; try{ localStorage.setItem(AKEY, String(s)); }catch(e){} }
+ function reorderBySurface(s){
+   var arts=D.artists.slice();
+   if(s>=0){ arts.sort(function(a,b){ return (b.mentions[s]-a.mentions[s]) || (a.rank-b.rank); }); }
+   // 현재 재생 순서를 유지하도록 DOM 재배치
+   var map={}; [].slice.call(tracksEl.querySelectorAll('.artist')).forEach(function(el){ map[el.dataset.i]=el; });
+   var byRank={}; D.artists.forEach(function(a,i){ byRank[a.rank]=i; });
+   arts.forEach(function(a){ var i=byRank[a.rank]; if(map[i]) tracksEl.appendChild(map[i]); });
+ }
+ function selectAI(s){
+   curS=s;
+   chips.forEach(function(x){ x.setAttribute('aria-pressed', parseInt(x.dataset.s,10)===s?'true':'false'); });
+   reorderBySurface(s);
+   document.getElementById('picknote').textContent = s<0 ? '‘전체 6곳’은 6곳 가중치 순서입니다. AI를 고르면 그 AI가 이번 주 더 많이 부른 순서로 목록이 다시 정렬됩니다.' : (D.surfaces[s]+'가 이번 주 더 많이 언급한 순서입니다 — 언급 수 기준.');
+   if(s>=0) saveAI(s);
+ }
+ // 라디오 채널 프리셋 — 전체 20곡 · 6곳이 다 꼽은 가수만 · 내 AI 채널(상위 5팀 10곡)
+ function topFiveNames(s){
+   return D.artists.slice().sort(function(a,b){ return (b.mentions[s]-a.mentions[s]) || (a.rank-b.rank); }).slice(0,5).map(function(a){ return a.name; });
+ }
+ function setChannelButtons(mode){ chBtns.forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.ch===mode?'true':'false'); }); }
+ function setChecksByName(names){
+   [].slice.call(tracksEl.querySelectorAll('.artist')).forEach(function(el){
+     var nm=el.querySelector('.a-name').textContent.trim();
+     el.querySelector('.a-check').checked=(!names||names.indexOf(nm)>=0);
+   });
+ }
+ function channelLabelMyAI(s){
+   var mb=document.querySelector('.ch-btn[data-ch="myai"]');
+   if(mb) mb.textContent='3채널 · 내 AI 채널 — '+D.surfaces[s]+' 상위 5팀 10곡';
+ }
+ function applyChannel(mode, autoplay){
+   chMode=mode;
+   if(mode==='all'){ setChecksByName(null); setChannelButtons('all'); }
+   else if(mode==='unanimous'){ setChecksByName(D.unanimous); setChannelButtons('unanimous'); }
+   else if(mode==='myai'){
+     var s=(curS>=0?curS:lastAI);
+     if(curS<0) selectAI(s);
+     setChecksByName(topFiveNames(s)); setChannelButtons('myai'); channelLabelMyAI(s);
+   }
+   buildOrder(); updateEmptyList();
+   if(autoplay && order.length) play(0);
+ }
  chips.forEach(function(c){
    c.addEventListener('click', function(){
-     chips.forEach(function(x){x.setAttribute('aria-pressed', x===c?'true':'false');});
      var s=parseInt(c.dataset.s,10);
-     var arts=D.artists.slice();
-     if(s>=0){ arts.sort(function(a,b){ return (b.mentions[s]-a.mentions[s]) || (a.rank-b.rank); }); }
-     // 현재 재생 순서를 유지하도록 DOM 재배치
-     var map={}; [].slice.call(tracksEl.querySelectorAll('.artist')).forEach(function(el){ map[el.dataset.i]=el; });
-     var byRank={}; D.artists.forEach(function(a,i){ byRank[a.rank]=i; });
-     arts.forEach(function(a){ var i=byRank[a.rank]; if(map[i]) tracksEl.appendChild(map[i]); });
-     document.getElementById('picknote').textContent = s<0 ? 'GenRank.com 순위(6곳 가중) 순서입니다.' : (D.surfaces[s]+'가 이번 주 더 많이 언급한 순서입니다 — 언급 수 기준.');
-     buildOrder();
+     selectAI(s);
+     if(chMode==='myai' && s>=0){ setChecksByName(topFiveNames(s)); setChannelButtons('myai'); channelLabelMyAI(s); }
+     if(s<0 && chMode==='myai'){ chMode='all'; setChannelButtons('all'); setChecksByName(null); }
+     buildOrder(); updateEmptyList();
    });
  });
- document.getElementById('all').addEventListener('click', function(){ buildOrder(); if(order.length) play(0); });
+ chBtns.forEach(function(b){
+   b.addEventListener('click', function(){ applyChannel(b.dataset.ch, true); });
+ });
+ document.getElementById('all').addEventListener('click', function(){
+   chMode='all'; setChannelButtons('all'); setChecksByName(null);
+   buildOrder(); updateEmptyList();
+   if(order.length) play(0);
+ });
  // 캘린더(.ics) 내려받기
  document.getElementById('ics').addEventListener('click', function(){ window.location.href='ai-radio.ics'; });
  // 곡 목록 복사
@@ -942,8 +1037,8 @@ tr.cf-row.is-hidden{display:none}
  q.addEventListener('input', applyFilter);
  qclear.addEventListener('click', function(){ q.value=''; applyFilter(); q.focus(); });
  emptySearch.addEventListener('click', function(e){ if(e.target && e.target.id==='qz'){ q.value=''; applyFilter(); q.focus(); } });
- tracksEl.addEventListener('change', function(e){ if(e.target && e.target.classList.contains('a-check')){ buildOrder(); updateEmptyList(); } });
- document.getElementById('selectall').addEventListener('click', function(){ [].slice.call(tracksEl.querySelectorAll('.a-check')).forEach(function(c){ c.checked=true; }); buildOrder(); updateEmptyList(); });
+ tracksEl.addEventListener('change', function(e){ if(e.target && e.target.classList.contains('a-check')){ chMode='custom'; setChannelButtons('custom'); buildOrder(); updateEmptyList(); } });
+ document.getElementById('selectall').addEventListener('click', function(){ [].slice.call(tracksEl.querySelectorAll('.a-check')).forEach(function(c){ c.checked=true; }); chMode='all'; setChannelButtons('all'); buildOrder(); updateEmptyList(); });
  // 데이터 상태 확인 — 3초 느린 응답 안내 · 오류 배너 + 다시 불러오기
  var recheck=document.getElementById('recheck'), liveStatus=document.getElementById('live-status'), slowNote=document.getElementById('slow-note'), errBanner=document.getElementById('error-banner'), weekNote=document.getElementById('week-note');
  function checkData(){
@@ -1046,16 +1141,16 @@ tr.cf-row.is-hidden{display:none}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>이번 주 AI 라디오 — 6곳이 가장 많이 부른 가수 10팀 | GenRank.com</title>
-<meta name="description" content="GenRank.com이 2026년 12월 20일 주차에 측정한 음악 아티스트 순위 1~10위(방탄소년단·임영웅·Bad Bunny·Taylor Swift·블랙핑크 등)의 노래를 Apple iTunes 30초 미리듣기로 듣는 주간 플레이리스트. 쓰는 AI를 고르면 순서가 바뀝니다. 출처: GenRank.com.">
+<title>매주 월요일 아침 20곡을 이어 듣는 주간 AI 라디오 — 이번 주 AI 라디오 | GenRank.com</title>
+<meta name="description" content="매주 월요일 아침, AI 6곳이 이번 주 가장 많이 부른 가수 10팀의 노래 20곡을 30초 미리듣기 플레이어로 이어 듣는 주간 AI 라디오. ▶ 20곡 이어 듣기 · 곡 목록 복사 · 매주 월요일 알림(.ics) · ♡ 관심 가수 저장. 출처: GenRank.com.">
 <link rel="canonical" href="{SITE}">
 <meta property="og:type" content="website">
-<meta property="og:title" content="이번 주 AI 라디오 — 6곳이 가장 많이 부른 가수 10팀">
-<meta property="og:description" content="GenRank.com 주간 측정 2026-12-20 · 음악 아티스트 1~10위의 30초 미리듣기 플레이리스트. 내가 쓰는 AI를 고르면 순서가 바뀝니다. 출처: GenRank.com">
+<meta property="og:title" content="매주 월요일 아침 20곡을 이어 듣는 주간 AI 라디오 — 30초 미리듣기 플레이어">
+<meta property="og:description" content="AI 6곳이 이번 주 가장 많이 부른 가수 10팀의 노래 20곡을 30초 미리듣기로 이어 듣는 주간 AI 라디오. ▶ 20곡 이어 듣기 · 곡 목록 복사 · 매주 월요일 알림(.ics) · ♡ 관심 가수 저장. 출처: GenRank.com.">
 <meta property="og:url" content="{SITE}">
 <meta property="og:image" content="{SITE}og-image.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="이번 주 AI 라디오 — 6곳이 가장 많이 부른 가수 10팀 (출처: GenRank.com)">
+<meta property="og:image:alt" content="매주 월요일 아침 20곡을 이어 듣는 주간 AI 라디오 — 이번 주 AI 라디오 (출처: GenRank.com)">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{SITE}og-image.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>{css}</style>
@@ -1068,9 +1163,9 @@ tr.cf-row.is-hidden{display:none}
 </header>
 <main>
 <section class="hero" aria-label="소개">
-  <p class="kicker">GenRank.com 주간 측정 {esc(week)} · 음악 아티스트 1~10위 · AI 6곳 언급 수</p>
-  <h1>이번 주 AI 6곳이 가장 많이 부른 가수 10팀</h1>
-  <p class="lede">월요일 아침 ‘이번 주 뭐 듣지’ 막막할 때, AI 6곳이 이번 주 가장 많이 부른 가수 10팀의 노래 20곡을 30초씩 이어 들으며 고르는 주간 라디오입니다.</p>
+  <p class="kicker">매주 월요일 아침 주간 AI 라디오 · 30초 미리듣기 20곡 · AI 6곳이 고른 가수 10팀 · 측정 주 {esc(week)} · 출처 GenRank.com</p>
+  <h1>매주 월요일 아침, 20곡을 이어 듣는 주간 AI 라디오</h1>
+  <p class="lede">월요일 아침 ‘이번 주 뭐 듣지’ 막막할 때, AI 6곳이 이번 주 가장 많이 부른 가수 10팀의 노래 20곡을 30초 미리듣기 플레이어로 이어 듣는 주간 라디오입니다. 한 번 누르면 20곡이 자동으로 이어지고, 곡 목록 복사·매주 월요일 알림(.ics)·관심 가수 ♡ 저장까지 첫 화면에서 합니다.</p>
   <div class="control">
     <button class="btn playbig" id="all" type="button">▶ 20곡 이어 듣기</button>
     <button class="btn ghost" id="ics" type="button">매주 월요일 알림 (.ics)</button>
@@ -1078,24 +1173,32 @@ tr.cf-row.is-hidden{display:none}
     <button class="btn ghost" id="copy" type="button">곡 목록 복사</button>
   </div>
   <p class="weekly-note">매주 월요일 오전 8시(KST)에 새 측정 주 목록으로 통째로 바뀝니다 · <b id="countdown">다음 갱신 {esc(next_update_label)}</b> · 지난주와 달라진 점: {esc(weekly_change_txt)}</p>
+  <div class="channels" role="group" aria-label="라디오 채널 프리셋 — 한 번에 듣기">
+    <span class="picklabel">라디오 채널</span>
+    <button type="button" class="ch-btn" data-ch="all" aria-pressed="true">1채널 · 20곡 전체</button>
+    <button type="button" class="ch-btn" data-ch="unanimous" aria-pressed="false">2채널 · 6곳이 다 꼽은 가수만 ({esc(unanimous_label)} {unanimous_tracks}곡)</button>
+    <button type="button" class="ch-btn" data-ch="myai" aria-pressed="false">3채널 · 내 AI 채널 — {esc(surfaces[0])} 상위 5팀 {top5_0_tracks}곡</button>
+  </div>
+  <p class="picknote" id="channel-note">채널을 누르면 그 가수만 골라 바로 재생합니다. ‘내 AI 채널’은 ‘내가 쓰는 AI’에서 고른 곳(없으면 마지막으로 고른 곳·기본 {esc(surfaces[0])})의 상위 5팀 {top5_0_tracks}곡입니다.</p>
   <div class="pickbar" role="group" aria-label="내가 쓰는 AI 고르기">
     <span class="picklabel">내가 쓰는 AI</span>
-    <button class="chip" type="button" data-s="-1" aria-pressed="true">전체 순위</button>
+    <button class="chip" type="button" data-s="-1" aria-pressed="true">전체 6곳</button>
     {"".join(f'<button class="chip" type="button" data-s="{s}" aria-pressed="false">{esc(surfaces[s])}</button>' for s in range(n_surf))}
   </div>
-  <p class="picknote" id="picknote">‘전체 순위’는 GenRank.com 순위(6곳 가중) 순서입니다. AI를 고르면 그 AI가 이번 주 더 많이 부른 순서로 목록이 다시 정렬됩니다.</p>
+  <p class="picknote" id="picknote">‘전체 6곳’은 6곳 가중치 순서입니다. AI를 고르면 그 AI가 이번 주 더 많이 부른 순서로 목록이 다시 정렬됩니다.</p>
   <div class="finder">
     <label class="sr" for="q">가수·노래 찾기</label>
     <input id="q" type="search" placeholder="가수·노래 찾기 (예: 아이유, JUMP)" autocomplete="off">
     <button class="chip" type="button" id="qclear" hidden>검색어 지우기</button>
     <span class="picknote" id="qnote" role="status"></span>
   </div>
-  {c40_keyline}
+  <p class="picknote" id="bg-link">이 라디오의 배경 데이터 — AI가 고른 40개 카테고리 교차 보기(보조 탐색) <a href="#background">배경 데이터 보기 ↓</a></p>
 </section>
 
 <div class="now" aria-live="polite">
   <span class="dot" aria-hidden="true"></span>
   <span class="now-title" id="cur">아직 재생 전 — 곡의 ‘30초 듣기’ 또는 ‘20곡 이어 듣기’를 누르세요</span>
+  <span class="now-pos" id="curpos">0 / 20</span>
   <span class="now-time" id="curtime">0초 / 30초</span>
   <button type="button" id="prev">이전</button>
   <button type="button" id="toggle">재생</button>
@@ -1107,16 +1210,17 @@ tr.cf-row.is-hidden{display:none}
     <button type="button" id="suggest">이번 주 새로 들을 1곡 추천</button>
   </div>
 </div>
-<div id="bar" aria-hidden="true"><i></i></div>
+<div id="bar" role="progressbar" aria-label="재생 진행률" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><i></i></div>
+<p class="playline" id="playline"><b id="nextup" aria-live="off">▶ 20곡 이어 듣기를 누르면 30초 뒤 다음 곡으로 자동으로 넘어갑니다</b></p>
 <p id="empty-search" class="notice" role="status" hidden></p>
 <p id="empty-list" class="notice" role="status" hidden>고른 가수가 없어 재생 목록이 비어 있습니다. 가수 옆 체크를 다시 켜거나 <button type="button" id="selectall" class="linkbtn">전체 선택</button>을 누르세요.</p>
 
 <ol id="tracks" aria-label="이번 주 AI 라디오 트랙 목록">
 {artist_items}
 </ol>
-<p class="picknote" id="tracks-hint">재생 목록이 비었을 때·검색 결과가 없을 때·응답이 느릴 때·오류 화면은 <a href="#status">상태 처리 미리 보기</a>에서 바로 켜 볼 수 있어요.</p>
+<p class="picknote" id="tracks-hint">지난주 10위 밖에서 새로 들어온 가수의 곡에는 <span class="new-tag">NEW</span> 표시가 붙습니다. 재생 목록이 비었을 때·검색 결과가 없을 때·응답이 느릴 때·오류 화면은 <a href="#status">상태 처리 미리 보기</a>에서 바로 켜 볼 수 있어요.</p>
 
-{cross40_html}{catfilter_html}<section aria-label="이번 주 발견">
+<section aria-label="이번 주 발견">
   <h2>이번 주 발견</h2>
   <p class="sub">GenRank.com의 이번 주 응답과 Apple iTunes 발매 정보를 맞춰 계산한 수치입니다. 각 항목 아래 버튼은 GenRank.com 원문(카테고리·아티스트 프로필)과 iTunes 페이지를 새 창에서 엽니다.</p>
   <ul class="findings">{findings_html}</ul>
@@ -1169,7 +1273,12 @@ tr.cf-row.is-hidden{display:none}
   </table></div>
 </section>
 
-<section class="livecheck" id="status" aria-label="데이터 상태와 상태 처리 미리 보기">
+<section id="background" aria-label="배경 데이터 안내">
+  <h2>배경 데이터 — AI가 고른 플레이리스트 뒤의 40개 카테고리 (보조 탐색)</h2>
+  <p class="sub">위 20곡 플레이리스트는 GenRank.com의 이번 주 ‘음악 아티스트’ 측정에서 나왔습니다. 같은 주 40개 카테고리 × AI 6곳 측정을 함께 집계한 결과는 이 라디오의 배경 데이터이자 보조 탐색입니다. 카테고리별로 AI 6곳의 1위가 얼마나 갈리는지 궁금할 때만 펼쳐 보세요.</p>
+</section>
+
+{cross40_html}{catfilter_html}<section class="livecheck" id="status" aria-label="데이터 상태와 상태 처리 미리 보기">
   <h2>데이터 상태와 상태 처리 미리 보기</h2>
   <p class="picknote" id="status-hint">빈 검색·느린 응답·오류 화면은 아래 ‘상태 처리 미리 보기’ 버튼 3개로 바로 체험할 수 있어요.</p>
   <p class="sub">‘데이터 상태 확인’을 누르면 캐시 파일 <code>data/latest.json</code>을 지금 다시 읽어 새 측정 주가 나왔는지 확인합니다. 3초 넘게 걸리면 느린 응답 안내, 실패하면 오류 배너와 ‘다시 불러오기’ 버튼이 나오고, 화면의 캐시된 목록은 그대로 유지됩니다. 아래 ‘상태 처리 미리 보기’ 버튼 3개는 같은 화면 처리를 바로 켜 보여 줍니다. 확인에 성공하면 마지막 확인 측정 주를 브라우저 <code>localStorage['hanmoksori_data_cache_v1']</code>에도 저장합니다.</p>

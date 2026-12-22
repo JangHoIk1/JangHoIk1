@@ -222,10 +222,9 @@ def main() -> int:
         "og-image.png",
         kicker=f"GENRANK.COM 주간 측정 {week} · 개발 트랙 출품작 0081",
         title="이번 주 AI 라디오",
-        sub="AI 6곳이 가장 많이 부른 가수 10팀 — 30초 미리듣기 20곡 · 40개 카테고리 교차 발견: "
-            f"만장일치 {un}개({round(un * 100 / len(cats))}%) vs 갈림 {len(cats) - un}개({100 - round(un * 100 / len(cats))}%)",
+        sub="매주 월요일 아침 20곡을 이어 듣는 주간 AI 라디오 — 30초 미리듣기 플레이어 · 곡 목록 복사 · ♡ 관심 가수 알림",
         blocks=None,
-        note=f"iTunes 30초 미리듣기 · AI 6곳별 재정렬 · 주간 .ics · 개별 페이지 827장 고유 공유 그림",
+        note=f"iTunes 30초 미리듣기 · 라디오 채널(6곳이 다 꼽은 가수·내 AI 채널) · 주간 .ics · 개별 페이지 827장 고유 공유 그림",
         week=week,
     )
     n_written += 1
