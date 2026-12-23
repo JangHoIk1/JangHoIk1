@@ -1,12 +1,21 @@
-# 이번 주 AI 라디오 — 매주 월요일 아침 20곡을 이어 듣는 주간 AI 라디오
+# 한목소리 — 차트 이상치 탐지기: 이 곡, 다음 주에도 1위일까 (AI 6곳 순위표의 숨은 법칙 5개)
 
 **▶ 라이브 <https://janghoik1.github.io/JangHoIk1/hanmoksori/>** · 루트 포털 <https://janghoik1.github.io/JangHoIk1/> · 시연 영상 <https://youtu.be/4GAdd_QNeTI> · 참가 번호 **0081** · 측정 주 **2026-12-20** · 데이터 출처 **GenRank.com API v2** (실데이터 수집 **2026-12-21 09:36:40 KST**, `is_sample:false`, API 호출 126회) · 30초 미리듣기 Apple iTunes
 
-**한 줄**: 매주 월요일 아침, AI 6곳이 이번 주 가장 많이 부른 가수 10팀의 노래 **20곡을 30초 미리듣기 플레이어로 이어 듣는 주간 AI 라디오**입니다 — 첫 화면 **▶ 20곡 이어 듣기** · **곡 목록 복사** · **매주 월요일 알림(.ics)** · **♡ 관심 가수 저장** · 라디오 채널 프리셋(1채널 20곡 전체 · 2채널 6곳이 다 꼽은 가수만 · 3채널 내 AI 채널) · 지난주 10위 밖 새 진입 곡 **NEW** 표시. 40개 카테고리 교차 필터(`#catfilter`)는 이 플레이리스트 뒤의 배경 데이터(보조 탐색)입니다.
+**한 줄**: 월요일 아침 ‘이번 주 뭐 듣지’ 막막할 때, 4주 전이 420번으로 계산한 롱런·반짝 확률과 내 AI가 꼽은 1위가 종합 1위까지 갈 확률을 먼저 확인하고 고르는 **차트 이상치 탐지기**입니다. 가수·브랜드를 고르면 **이상치 신호 카드**(롱런/반짝 확률 · 내 AI 전이 · 과대언급·급등·순위 격차)가 즉시 나오고, 고른 20곡은 30초 미리듣기 라디오로 이어 듣습니다. 첫 화면 **▶ 20곡 이어 듣기** · **곡 목록 복사** · **매주 월요일 알림(.ics)** · **♡ 관심 가수 저장**.
 
-| 모바일 375px 실측 | 데스크톱 1440px 실측 |
+| 모바일 390×844 실측 | 데스크톱 1440×900 실측 |
 | --- | --- |
-| ![모바일 375px 홈 첫 화면](docs/mobile-home-375-top.png) | ![데스크톱 1440px 홈 첫 화면](docs/home-desktop.png) |
+| ![모바일 390px 홈 첫 화면](docs/v14-mobile-390.png) | ![데스크톱 1440px 홈 첫 화면](docs/v14-desktop-1440.png) |
+
+**숨은 법칙 5개 — 40개 카테고리 × AI 6곳 2,400칸·4주 전이 420번에서 자동 계산** (`tools/analyze_v14.py` → [`data/insights_v14.json`](data/insights_v14.json))
+
+1. **만장일치는 1위 독주의 결과** — 합의 수 ↔ 1·2위 점수비 스피어먼 **ρ=0.777 (p=3.8×10⁻⁹, n=40)**, 만장일치 10곳 중앙값 **1.63배**(점수 차 193.7) vs 갈림 30곳 **1.11배**(36.4), 1.6배 초과 6곳은 6곳 모두 만장일치.
+2. **AI의 ‘다른 1위’ 98번 중 40번(40.8%)은 정확히 종합 2위** — 10위 밖 0번, 5위 이내 80.6%, 평균 3.85위 vs 무작위 기대 6.00위(t=-9.57), 2위 확률 이항검정 p=4.4×10⁻¹⁴.
+3. **4주 전이 420번** — 1위 유지 **104/120(86.7%)**, 1위를 내준 16번은 전부 2위(3위 이하 0번), 다음 주 탈환 5/16(31.2%), 2계단 이상 급등 11번 중 6번(54.5%) 되돌림, 40곳 중 30곳 1위 불변.
+4. **가장 말이 많은 AI가 결정력은 가장 작다** — Gemini 3.5 Flash-Lite 언급 7,637회(21.9%)·가중치 16%·합의율 47.5% vs GPT-6 Luna 4,733회(13.6%)·가중치 25%·합의율 32/40(80.0%).
+5. **합의가 갈린 카테고리일수록 4주 순위가 요동친다** — 합의 수↔변동 ρ=-0.316(p=0.047), HHI↔변동 ρ=-0.543(p=0.0003).
+- 방법 메모: 종합 점수 ~ 6곳 가중 언급 선형 **r=0.989(n=400)**, +2σ 이상치 ChatGPT(+5.1σ)·김·장 법률사무소(+4.8σ), 과대언급 57칸은 종합 순위 중앙값 7위 vs 5위(p=0.008).
 
 **GenRank.com API v2 호출 경로** — `https://www.genrank.com/api/v2`, 키는 서버 환경변수 `GENRANK_API_KEY`로만 받습니다(브라우저·저장소 노출 0).
 
@@ -38,224 +47,132 @@
 document.getElementById('retry').addEventListener('click', checkData);
 ```
 
-**개별 GenRank.com 연결** — 가수 10행 각각 그 가수의 프로필 `https://www.genrank.com/ko-kr/e/{slug}`(예: 방탄소년단 `/ko-kr/e/방탄소년단`, Arijit Singh `/ko-kr/e/arijit-singh-2`), 곡 20행 각각 같은 프로필, 카테고리 40행 각각 `https://www.genrank.com/ko-kr/c/{key}`, 발견 5항목 6링크, 교차 표·상단 메뉴 — 모두 `target="_blank" rel="noopener"` 새 창, 합계 **193개**. 주간 자동 갱신은 `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml`(`cron "0 0 * * 1"` = 매주 월요일 09:00 KST · `workflow_dispatch`)과 `tools/weekly_sync.sh`가 `sync_genrank.py`→`sync_questions.py`→`build_static.py`→`build_radio.py`→`make_og_pages.py`→커밋·푸시 순서로 실행합니다. ⚠️ 루트 `.github/workflows/` 등록은 연결 토큰의 `workflows` 권한 403으로 막혀 있어 파일은 `hanmoksori/.github/workflows/`에 있습니다.
+**개별 GenRank.com 연결** — 탐지기 신호 카드의 `GenRank 프로필 ↗`(`https://www.genrank.com/ko-kr/e/{slug}`)과 `GenRank ‘카테고리’ 순위 ↗`(`https://www.genrank.com/ko-kr/c/{key}`), 가수 10행 각각 프로필, 곡 20행 각각 같은 프로필, 카테고리 40행 각각 `/ko-kr/c/{key}`, 교차 표·상단 메뉴 — `target="_blank" rel="noopener"` **197개**. 측정 주 2026-12-20을 머리말·카드·표·푸터에 표시. 주간 자동 갱신 설정 `.github/workflows/hanmoksori-weekly-sync.yml`(`cron "0 0 * * 1"`) · `tools/weekly_sync.sh`(analyze_v14 → build_static → build_radio → make_og_pages).
 
-## 13차 요약 — 심사 항목별 증거 (index.html 716줄 기준)
+## 14차 요약 — 13차 심사평 대응 (index.html 섹션 id 기준)
 
-| 심사 항목 | 13차 증거 — 클릭 링크 · 코드 · 줄 번호 |
-| --- | --- |
-| **독창성 ①③** 라디오/플레이리스트 정체성 | 제목·h1·OG 설명 모두 “매주 월요일 아침 20곡을 이어 듣는 주간 AI 라디오”로 시작(`index.html:6`·`:192`). 첫 화면에 `순위`·`비교` 표현 0. **라디오 채널 프리셋 3개**(`:201-206` — 1채널 20곡 전체 · 2채널 6곳이 다 꼽은 가수만(방탄소년단 2곡) · 3채널 내 AI 채널 GPT-6 Luna 상위 5팀 10곡) `applyChannel()` `:549`·`topFiveNames()` `:535`. 40개 카테고리 교차 표는 `#background`(배경 데이터 · 보조 탐색, `:301`) 아래로 내림 |
-| **핵심 기능 ③** 결과를 보고 바로 할 일 | 라디오 채널 원클릭 재생(선택한 가수 자동 체크 + 첫 곡 재생), 지난주 10위 밖 새 진입 곡 **NEW** 표시(Arijit Singh 17→10위 배지 + 곡 2행 NEW, `:244`), 재생 진행률 `#bar`(role=progressbar, `:238`)·`#curpos`(N / M, `:226`)·`#nextup`(다음 곡 예고, `:239`)·`updatePlayerLine()` `:473`, 연속 재생 `ended` 핸들러 `:494`, `#afterbar`(`:231-235` — 다시 듣기·♡·GenRank 프로필·새 곡 추천) |
-| **사용자와 문제 ③** 다시 찾아올 이유 | 첫 화면 부제 `월요일 아침 ‘이번 주 뭐 듣지’ 막막할 때…`(`:193`), 카운트다운 `#countdown`(`:200`·`:670`), 지난주 대비 변동 한 줄 `Arijit Singh ▲7(17→10위) 새 진입 · 방탄소년단 4주 연속 1위`(`:200`), `매주 월요일 알림 (.ics)` `:196`, `♡ 관심 저장 N` `:197`, `곡 목록 복사` `:198` |
-| **디자인과 만듦새** 1440·375 실측 | 위 README 최상단에 **모바일 375px·데스크톱 1440px 실측 스크린샷**을 그대로 embed(`docs/mobile-home-375-top.png` 375×812 · `docs/home-desktop.png` 1440×900). 375px 가로 넘침 0·화면 밖 요소 0·터치 조작부 높이 44px 이상·앨범 아트 20장 실제 로드 20. 첫 화면: 부제 → 버튼 4개 → 안내 → **라디오 채널 3개** → AI 칩 → 검색 → 배경 데이터 링크 → 재생 바 → 재생 목록 |
-| **안정성 ②③** 코드·호출 경로가 README 최상단 | 위 **GenRank.com API v2 호출 경로 표 8행**(실측 수집 시각 2026-12-21 09:36:40 KST)·**실제 상태 처리 코드 12줄**(느린 응답 `slowNote`·오류 `errBanner`·빈 검색 `emptySearch`·빈 목록 `emptyList`·`#retry`)이 README 최상단에 있고 인라인 JS와 그대로 일치. 본문 `#codesnip`(`:372`)도 같은 12줄. 상태 처리 미리 보기 버튼 3개(`:366-368`), `checkData()` `:621`, `#slow-note` `:361`, `#error-banner` `:362`, `#retry` `:663` |
-| **GenRank.com 연결 ①③** | 가수 10행·곡 20행 각각 `/ko-kr/e/{slug}` 개별 프로필, 카테고리 40행 각각 `/ko-kr/c/{key}`, 발견·교차 표·상단 메뉴 — `target="_blank" rel="noopener"` **193개**(`index.html:244` 가수 행·`:187` 상단 메뉴·`:234` `#after-profile`·`:267` `#cross-gr`). 주간 자동 갱신 실행 설정: `.github/workflows/hanmoksori-weekly-sync.yml` `cron "0 0 * * 1"` + `tools/weekly_sync.sh` |
-| **데이터의 새 쓰임 ③** | `#background` 아래 `#cross40`(`:306`·`:313` `#cross40-zero`)·`#catfilter`(`:330`)에 40개 카테고리 × AI 6곳 정량 교차 발견 유지(만장일치 10개(25%) vs 갈림 30개(75%)·5갈래 5개·뷰티 및 미용 서비스 0/6·일치율 32/40↔19/40·언급량 7,637↔4,105회·쌍 24/40·16/40·18/40). `data/latest.json`에서 `tools/build_radio.py` `compute_cross40()`가 자동 계산 |
-| **검색 노출 ②** 832개 고유 og:image | `tools/make_og_pages.py`(Pillow, 1200×630) → 개별 827장 + 목차 4장 + 홈 = 832개 고유 PNG, 각 HTML `og:image`/`twitter:image` 페이지별 URL, 827장 고유 title·description·canonical·og:image:alt, 질문 400장 FAQPage JSON-LD |
+| 13차 감점 | 14차 해결 | 증거 |
+| --- | --- | --- |
+| **데이터의 새 쓰임 ③ (+5.0, 0/6명)** “새롭게 분석한 사실과 그 근거가 충분히 드러나지 않습니다” | **숨은 법칙 5개**를 실제 API 응답 2,400칸·420전이에서 계산 — 모든 항목에 **n·검정 통계량·p값·중앙값** 명시(위 5줄). SVG 차트 5개 + 4주 전이 행렬 표(`#transition`) + 방법 메모. 재계산 스크립트 `tools/analyze_v14.py`, 결과 `data/insights_v14.json` | `#laws` · `#law1`~`#law5` · `#transition` · `verify/check_v14.py` |
+| **독창성 ③ (+4.2, 1/6)·① (+1.5)** “주간 음악 라디오 형식은 익숙한 틀 / 흔한 순위 재배열” | 포지셔닝을 **차트 이상치 탐지기**로 전환 — 제목·h1·OG·JSON-LD 모두 “이 곡, 다음 주에도 1위일까: AI 6곳 순위표의 숨은 법칙 5개”. 시그니처 인터랙션 **이상치 신호 카드**(`#detector`): 가수·브랜드 387개 중 고르면 롱런/반짝 확률(4주 전이)·내 AI 전이 확률·이상치 신호가 즉시 갱신. 라디오는 `#radio` 서브 기능으로 내림 | `#detector` · `#signal-card` · `renderDetector()` · `docs/v14-*.png` |
+| **디자인과 만듦새 ③ (+3.3, 2/6)** “휴대전화 배치·글꼴·여백·색을 확인할 화면 자료가 충분하지 않다” | 1440×900·390×844 실측 캡처를 README 최상단에 embed(`docs/v14-desktop-1440.png`·`docs/v14-mobile-390.png`). 1440에서 히어로 좌/탐지기 우 2단, 390 첫 화면에 검색 입력창까지 노출. 모바일 터치 높이 44px, 320/390/768/1024/1440 가로 넘침 0 | 위 스크린샷 · `verify/verify_v14.py` (overflow·touch·first-screen 검사) |
+| **핵심 기능 ③ (+2.0, 3/5)** | 카드에서 바로 `▶ 이 가수 30초 듣기`·`♡ 관심 가수`·GenRank 프로필, 라디오의 20곡 이어 듣기·채널 3개·곡 목록 복사·알림(.ics)·관심 저장 유지 | `#signal-card .sc-act` · `#radio` |
+| **검색 노출 ② (+1.0)·안정성 ③ (+1.0)** | 고유 title·description·canonical·og 4종·twitter 3종·**WebApplication JSON-LD** · 개별 페이지 827장 og:image 832개 유지. README 최상단 API 표 8행·상태 처리 코드 12줄, `#status` 미리 보기 3버튼 | `<head>` · `#status` · `#codesnip` |
 
 ## 0-1. 개별 정적 페이지 메타데이터 — 827장 (c/ 40 · b/ 387 · q/ 400)
 
-`tools/build_static.py`의 `head_html()`이 모든 페이지에 **고유** `<title>`·`description`·`canonical`·`og:url`·`og:title`·`og:description`·`og:image:alt`·`twitter:title`·`twitter:description`·`twitter:image:alt`와 **페이지마다 다른** 1200×630 공유 그림 `og:image`(=`twitter:image` → `c/{key}/og.png`·`b/{slug}/og.png`·`q/{slug}/og.png`, `tools/make_og_pages.py`가 생성)를 넣습니다. 827장 전부 `<title>`·`description`·`canonical`·`og:image:alt`·`og:image` 값이 서로 다르고(검증 스크립트 확인), 카테고리·브랜드 427장은 `application/ld+json`(Article/WebPage), 질문 400장은 `FAQPage` JSON-LD를 가집니다. 목차 4장(`c/`·`b/`·`q/`·`w/` → `c/og.png`·`b/og.png`·`q/og.png`·`w/og.png`)과 홈(`og-image.png`)도 고유 그림을 씁니다 — 모두 832개 다른 PNG.
+`tools/build_static.py`의 `head_html()`이 모든 페이지에 **고유** `<title>`·`description`·`canonical`·`og:url`·`og:title`·`og:description`·`og:image:alt`·`twitter:title`·`twitter:description`·`twitter:image:alt`와 **페이지마다 다른** 1200×630 공유 그림 `og:image`(=`twitter:image` → `c/{key}/og.png`·`b/{slug}/og.png`·`q/{slug}/og.png`, `tools/make_og_pages.py`)을 넣습니다. 전체 값은 `docs/seo-evidence.md`.
 
-| 페이지 묶음 | 장수 | 실제 예 | `<title>` 예 | `description` 예 | `canonical` · `og:url` | `og:image` · `twitter:image` |
-| --- | ---: | --- | --- | --- | --- | --- |
-| 카테고리 `c/{key}/` | 40 | `c/content-music/` | 음악 아티스트 — AI 6곳 공통 1위 6/6 · 갈림 0 \| AI 라디오 | 2026년 12월 20일 주차 GenRank.com ‘음악 아티스트’ 순위. AI 6곳 중 6곳이 방탄소년단를 1위로 꼽았고… | https://janghoik1.github.io/JangHoIk1/hanmoksori/c/content-music/ | https://janghoik1.github.io/JangHoIk1/hanmoksori/c/content-music/og.png (1200×630, 페이지별 고유) + 고유 `og:image:alt` |
-| 아티스트 `b/{slug}/` | 387 | `b/방탄소년단/` | 방탄소년단 — AI 6곳 언급 순위 · 음악 아티스트 1위 \| AI 라디오 | 2026년 12월 20일 주차 GenRank.com 기준 ‘방탄소년단’은(는) 음악 아티스트 카테고리 종합 1위… | https://janghoik1.github.io/JangHoIk1/hanmoksori/b/%EB%B0%A9%ED%83%84%EC%86%8C%EB%85%84%EB%8B%A8/ | https://janghoik1.github.io/JangHoIk1/hanmoksori/b/%EB%B0%A9%ED%83%84%EC%86%8C%EB%85%84%EB%8B%A8/og.png (페이지별 고유) + 고유 `og:image:alt` |
-| 질문 `q/{slug}/` | 400 | `q/islands-visit-ko/` | 여행하기 가장 좋은 섬은 어디인가? — 여행지 및 관광 AI 6곳 공통 1위 3/6 \| AI 라디오 | 2026년 12월 20일 주차 GenRank.com 질문 ‘여행하기 가장 좋은 섬은 어디인가?’이(가) 속한 … | https://janghoik1.github.io/JangHoIk1/hanmoksori/q/islands-visit-ko/ | https://janghoik1.github.io/JangHoIk1/hanmoksori/q/islands-visit-ko/og.png (페이지별 고유) + 고유 `og:image:alt` |
+| 페이지 묶음 | 장수 | `<title>` 예 | `<meta name="description">` 예 | `og:image` |
+| --- | ---: | --- | --- | --- |
+| 카테고리 `c/{key}/` | 40 | 음악 아티스트 — AI 6곳 공통 1위 6/6 · 갈림 0 \| AI 라디오 | 2026년 12월 20일 주차 GenRank.com ‘음악 아티스트’ 순위. AI 6곳 중 6곳이 방탄소년단를 1위로 꼽았고… | `.../c/content-music/og.png` |
+| 브랜드 `b/{slug}/` | 387 | 방탄소년단 — AI 6곳 언급 순위 · 음악 아티스트 1위 \| AI 라디오 | 2026년 12월 20일 주차 GenRank.com 기준 ‘방탄소년단’은(는) 음악 아티스트 카테고리 종합 1위… | `.../b/방탄소년단/og.png` |
+| 질문 `q/{slug}/` | 400 | 여행하기 가장 좋은 섬은 어디인가? — AI 6곳 공통 1위 3/6 \| AI 라디오 | 2026년 12월 20일 주차 GenRank.com 질문 ‘여행하기 가장 좋은 섬은 어디인가?’이(가) 속한… | `.../q/islands-visit-ko/og.png` |
 
-### 실제 HTML 발췌 (생성된 페이지 머리 그대로)
-
-```html
-<!-- c/content-music/index.html -->
-<title>음악 아티스트 — AI 6곳 공통 1위 6/6 · 갈림 0 | AI 라디오</title>
-<meta name="description" content="2026년 12월 20일 주차 GenRank.com ‘음악 아티스트’ 순위. AI 6곳 중 6곳이 방탄소년단를 1위로 꼽았고(공통 1위 비율 100 · 갈림 0 · 1위 1갈래) 지난주 대비 변동, 상위 10위, 최근 4주 흐름, 질문, API 대조표를 담았습니다. 출처: GenRank.com">
-<link rel="canonical" href="https://janghoik1.github.io/JangHoIk1/hanmoksori/c/content-music/">
-<meta property="og:title" content="음악 아티스트 — AI 6곳 공통 1위 6/6 · 갈림 0 | AI 라디오">
-<meta property="og:image" content="https://janghoik1.github.io/JangHoIk1/hanmoksori/c/content-music/og.png">
-<meta property="og:image:alt" content="음악 아티스트 — AI 6곳 공통 1위 6/6 · 갈림 0 | AI 라디오">
-<meta name="twitter:image" content="https://janghoik1.github.io/JangHoIk1/hanmoksori/c/content-music/og.png">
-<meta name="twitter:image:alt" content="음악 아티스트 — AI 6곳 공통 1위 6/6 · 갈림 0 | AI 라디오">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article",…}</script>
-
-<!-- b/방탄소년단/index.html -->
-<title>방탄소년단 — AI 6곳 언급 순위 · 음악 아티스트 1위 | AI 라디오</title>
-<meta name="description" content="2026년 12월 20일 주차 GenRank.com 기준 ‘방탄소년단’은(는) 음악 아티스트 카테고리 종합 1위, AI 6곳 중 6/6곳이 1위로 언급했습니다. 카테고리별 AI 6곳 순위·언급 수와 GenRank.com 프로필 링크. 출처: GenRank.com">
-<link rel="canonical" href="https://janghoik1.github.io/JangHoIk1/hanmoksori/b/%EB%B0%A9%ED%83%84%EC%86%8C%EB%85%84%EB%8B%A8/">
-<meta property="og:image:alt" content="방탄소년단 — AI 6곳 언급 순위 · 음악 아티스트 1위 | AI 라디오">
-
-<!-- q/islands-visit-ko/index.html -->
-<title>여행하기 가장 좋은 섬은 어디인가? — 여행지 및 관광 AI 6곳 공통 1위 3/6 | AI 라디오</title>
-<meta name="description" content="2026년 12월 20일 주차 GenRank.com 질문 ‘여행하기 가장 좋은 섬은 어디인가?’이(가) 속한 ‘여행지 및 관광’ 카테고리의 AI 6곳 공통 1위 3/6, 1위 일본, 상위 10위와 AI별 언급 수. 출처: GenRank.com">
-<link rel="canonical" href="https://janghoik1.github.io/JangHoIk1/hanmoksori/q/islands-visit-ko/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"여행하기 가장 좋은 섬은 어디인가?",…}]}</script>
-```
-
-전체 발췌·목차 페이지(`c/`·`q/`·`w/`) 값은 `docs/seo-evidence.md`에 있습니다.
+- 홈 `og-image.png`·목차 `c/og.png`·`b/og.png`·`q/og.png`·`w/og.png` 포함 **832개 고유 PNG(1200×630)**.
+- `sitemap.xml` 830 URL · `robots.txt` · `404.html` · 질문 400장 `FAQPage` JSON-LD · 나머지 427장 `Article/WebPage` JSON-LD.
 
 ## 0-2. 무엇을, 누가, 언제 여는가
 
-**한 줄**: GenRank.com이 매주 측정한 ‘음악 아티스트’ 순위 1~10위 팀(방탄소년단·임영웅·Bad Bunny·Taylor Swift·블랙핑크 …)의 노래를 Apple iTunes 30초 미리듣기로 이어 붙인 **주간 플레이리스트**입니다. 첫 화면에서 바로 재생되고, 내가 주로 쓰는 AI를 고르면 그 AI가 더 많이 언급한 순서로 목록이 다시 정렬됩니다.
-
-- **쓰는 사람과 순간**: 월요일 아침 출근길 이어폰을 끼고 “이번 주 뭐 듣지” 하는 직장인. AI에게 ‘노래 추천해 줘’라고 묻는 대신, 6개 AI 서비스가 실제로 가장 많이 부른 가수 10팀의 노래를 한 번에 듣습니다.
-- **지금 방식과 나아지는 점**: 지금은 AI 하나에 물어 나온 가수 한 명을 유튜브·음원 앱에서 다시 찾아 들어야 합니다. 이 사이트는 이번 주 측정 순위·6곳 언급 수·최근 4주 흐름을 노래 20곡과 함께 한 화면에 두고, 기록을 남기지 않아도 바로 재생되며, 매주 월요일 새 목록으로 바뀝니다.
-- **이번 주 발견 (데이터에서 바로 계산, 화면과 첫 HTML에 수치·근거 링크 포함)**:
-  0. **40개 카테고리 × AI 6곳 정량 교차 발견 (배경 데이터 — `#background` 아래 `#cross40` 섹션)** — 40개 카테고리 상위 10위(400개 브랜드·엔티티)의 AI 6곳 언급 34,908회·1위 선택 240개를 모두 집계했습니다. **만장일치 10개(25%) vs 갈림 30개(75%)**(6곳 10·5곳 4·4곳 7·3곳 4·2곳 8·1곳 6·0곳 1), **1위가 5갈래로 갈린 카테고리 5개**(마케팅 및 영업 소프트웨어·법률 서비스·베이비 및 키즈·웨딩 및 이벤트 서비스·전자기기 및 가젯), **한 곳도 동의하지 않은 카테고리 1개 — 뷰티 및 미용 서비스 0/6**(종합 1위 리안헤어 215.5점을 1위로 꼽은 AI 0곳, AI별 1위 포쉬네일·블루클럽·네이버 예약 각 2곳). **AI 6곳별 1위 일치율**: GPT-6 Luna 32/40(80%) · Google AI Overviews 25/40(62.5%) · Claude Haiku 5.5 24/40(60%) · Naver AI Tab 23/40(57.5%) · Gemini 3.5 Flash-Lite 19/40(47.5%) · Naver AI Briefing 19/40(47.5%). 종합 1위와 다른 1위 98번(240번 중) 중 종합 10위 밖 0번. **AI 쌍 일치**: 최고 Gemini 3.5 Flash-Lite×Google AI Overviews 24/40(60%), 최저 Naver AI Briefing×Claude Haiku 5.5 16/40(40%), 같은 회사 쌍 Naver AI Briefing×Naver AI Tab 18/40(45%). **언급량**: Gemini 3.5 Flash-Lite 7,637회 ↔ Naver AI Tab 4,105회(1.86배).
-  1. **2026년 신곡 4팀 평균 4.5위 vs 신곡 없는 6팀 평균 6.2위 — 오래된 곡에도 AI는 계속 추천합니다** — GenRank.com 이번 주 ‘음악 아티스트’ 순위와 Apple iTunes의 가수별 최신 발매일을 교차 집계했습니다. 2026년 신곡을 낸 4팀(방탄소년단 2026-03-20 · SWIM, Taylor Swift 2026-09-24 · Patient Zero, 블랙핑크 2026-02-18 · GO, 아이유 2026-09-10 · Dear my crazy soulmate)의 평균 순위는 4.5위, 2026년 신곡이 없는 6팀(임영웅 2025-08-29 · Eternal Moment, Bad Bunny 2025-01-05 · NUEVAYoL, The Beatles 2023-11-02 · Now And Then, 송가인 2022-04-21 · Promise under the moon, Shakira 2025-10-10 · Zoo, Arijit Singh 2019-06-03 · Bekhayali (Arijit Singh Version))의 평균 순위는 6.2위로 1.7계단 차이입니다. 최신 발매 연도별 평균 순위는 2026년 4.5위 → 2025년 4.7위 → 2023년 6.0위 → 2022년 7.0위 → 2019년 10.0위 — 발매가 오래될수록 순위도 낮아집니다. 가장 최근 발매는 Taylor Swift(2026-09-24, 87일 전), 가장 오래된 발매는 Arijit Singh(2019-06-03, 2,757일 전)인데도 이번 주 10위(지난주 17위)입니다. 근거: 화면 ‘10팀의 iTunes 최신 발매일’·‘최신 발매 연도별 분포’ 표(팀별 GenRank·iTunes 링크).
-  2. **방탄소년단, 4주 연속 1위** — 이번 주 6곳 언급 수 22·30·32·29·26·31회(합계 170회), 6곳 모두에서 1위. 2위 임영웅(336.00점)과 점수 차 221.5점.
-  3. **아이유, AI마다 2위↔10위** — Claude Haiku 5.5에서는 19회로 2위, GPT-6 Luna에서는 7회로 10위. 네이버 AI 두 곳(브리핑·AI탭)은 상위 5위 안에 한국 가수를 4·2팀 넣었고, GPT-6 Luna는 3팀.
-  4. **Bad Bunny 4주 사이 4위→5위→3위→3위**.
-  5. **Arijit Singh, 지난주 17위→이번 주 10위** — 이번 주 1~10위 중 지난주보다 3계단 이상 오른 유일한 팀.
+- **쓰는 사람과 순간**: 월요일 아침 출근길 이어폰을 끼고 “이번 주 뭐 듣지” 하는 직장인. AI에게 ‘노래 추천해 줘’라고 묻는 대신, AI 6곳이 이번 주 가장 많이 부른 가수 10팀 중 **이 곡이 다음 주에도 1위일지**를 먼저 확인합니다.
+- **지금 방식과 나아지는 점**: 지금은 AI 하나에 물어 나온 가수 한 명을 유튜브·음원 앱에서 다시 찾아 들어야 하고, 그 순위가 오래 갈지 알 수 없습니다. 이 사이트는 이번 주 측정·4주 전이 420번·AI 6곳 언급 2,400칸을 계산해 **롱런/반짝 확률**과 **내 AI 전이 확률**, 이상치 신호를 먼저 보여 주고, 20곡을 바로 이어 들려줍니다.
+- **이번 주 예시(데이터에서 바로 계산)**: 방탄소년단 — 다음 주 1위 유지 86.7%(104/120), GPT-6 Luna 1위 픽 → 종합 1위 80.0%, 4주 궤적 1→1→1→1위 · 다이렉트 결혼준비 — 지난주 19위→1위 ▲18, 4주 궤적 16→16→19→1위, 과대언급 Gemini 3.5 Flash-Lite 2.1×, 점수-언급 잔차 +2.6σ, 합의 1/6 · 아이유 — AI 6곳 순위 2~10위(격차 8).
 
 ## 1. 실행 방법
 
-필요한 것: **Python 3.12** (표준 라이브러리만). 의존성 설치·번들러 없음.
+필요한 것: **Python 3.12** (표준 라이브러리만 — `analyze_v14.py`의 통계도 직접 구현, 의존성 없음). `make_og_image.py`·`make_og_pages.py`는 Playwright/Pillow(선택).
 
 ```sh
 # (hanmoksori/ 폴더에서 실행)
 
-# 1) 정적 페이지 전체 빌드 — index.html(홈) + c/ 40 + b/ 387 + q/ 400 + w/ + sitemap/robots/404
+# 1) 정적 페이지 전체 빌드 — 홈 + c/ 40 + b/ 387 + q/ 400 + w/ + sitemap/robots/404
+python3 tools/analyze_v14.py      # data/latest.json·brands.json·playlist.json → data/insights_v14.json
 python3 tools/build_static.py
-python3 tools/build_radio.py      # 홈 index.html · c/index.html · q/index.html · ai-radio.ics
-python3 tools/make_og_pages.py    # 개별 페이지 827장 + 목차 4장 + 홈 고유 og:image PNG 1200×630 (Pillow)
+python3 tools/build_radio.py      # 홈 index.html(탐지기·법칙 5개·전이 행렬·라디오) · c/index.html · q/index.html · ai-radio.ics
+python3 tools/make_og_pages.py    # 개별 페이지 827장 + 목차 4장 고유 og:image PNG 1200×630 (Pillow)
+python3 tools/make_og_image.py    # 홈 og-image.png 1200×630 (Playwright)
 
 # 2) 로컬 서버로 열기
 python3 -m http.server 8000
-#   → http://localhost:8000/                 (이번 주 AI 라디오 홈)
+#   → http://localhost:8000/                 (차트 이상치 탐지기 홈)
 #   → http://localhost:8000/c/content-music/ (음악 아티스트 카테고리 리포트)
 #   → http://localhost:8000/b/방탄소년단/    (아티스트 리포트)
-#   → http://localhost:8000/q/               (질문 400개 목차)
 
 # 3) 실제 데이터로 갱신 (API 키를 가진 서버에서만 — 키는 환경변수로만 받음)
 GENRANK_API_KEY=... python3 tools/sync_genrank.py --limit 40 --out data/latest.json
 GENRANK_API_KEY=... python3 tools/sync_questions.py --data data/latest.json --out data/questions.json
-python3 tools/make_playlist.py    # iTunes Search API → data/playlist.json (가수 10팀 × 2곡, 30초 미리듣기)
-python3 tools/build_static.py
-python3 tools/build_radio.py
-python3 tools/make_og_pages.py
+python3 tools/make_playlist.py    # iTunes Search API → data/playlist.json (가수 10팀 × 2곡)
 
-# 4) 주간 자동 갱신 (cron — 매주 월요일 09:00 KST, UTC 월요일 00:00)
+# 4) 주간 자동 갱신 (cron — 매주 월요일 09:00 KST)
 # crontab -e → 0 0 * * 1  cd /path/to/hanmoksori && GENRANK_API_KEY=... sh tools/weekly_sync.sh >> sync.log 2>&1
 sh tools/weekly_sync.sh
 ```
 
-- `tools/build_radio.py`는 `data/latest.json`의 `content-music` 순위·6곳 언급 수·4주 흐름과 `data/playlist.json`의 30초 미리듣기를 합쳐 **단일 HTML(인라인 CSS·JS)** 홈을 만듭니다. 자바스크립트 없이도 가수 10팀·노래 20곡·발견 5개·교차 통계 표가 그대로 보이고, 각 ‘30초 듣기’는 미리듣기 MP3 링크입니다.
-- 교차 통계 수치(4.5위·6.2위·1.7계단·연도별 평균·87일·2,757일 등)는 전부 `build_radio.py`가 `data/playlist.json`에서 계산해 HTML·README와 같은 값으로 들어갑니다.
+- `tools/build_radio.py`가 `data/insights_v14.json`(탐지기 387개·법칙 수치·전이 행렬)과 `data/playlist.json`을 합쳐 **단일 HTML(인라인 CSS·JS)** 홈을 만듭니다. 자바스크립트 없이도 탐지기 기본 카드(방탄소년단)·숨은 법칙 5개·전이 행렬·가수 10팀·곡 20곡이 그대로 보입니다.
 - 배포는 `JangHoIk1/JangHoIk1` 저장소 `hanmoksori/` 하위 경로이며 모든 내부 링크·데이터 경로는 상대경로입니다.
 
 ## 2. GenRank.com API v2 사용 경로
 
 키는 환경변수 `GENRANK_API_KEY`로만 받고, 스크립트가 미리 받아 저장한 응답(`data/latest.json`·`data/questions.json`·`data/brands.json`)을 정적 페이지가 읽습니다. 브라우저는 GenRank API를 직접 호출하지 않으며 페이지·저장소·로그 어디에도 키를 쓰지 않습니다.
 
-| 용도 | 엔드포인트 (`https://www.genrank.com/api/v2`) | 호출 스크립트 | 응답 → 쓰임 |
-| --- | --- | --- | --- |
-| AI 서비스(표면) 목록·가중치 | `GET /models?language=ko` | `tools/sync_genrank.py` | AI 6곳 이름·가중치(칩·표) |
-| 최신 측정 주 확인 | `GET /runs?language=ko&weeks=4` | `tools/sync_genrank.py` | `week_start`·`previous_week` |
-| 카테고리 목록 | `GET /categories?language=ko&limit=1000` | `tools/sync_genrank.py` | 40개 카테고리 |
-| 이번 주 순위 + 지난주 순위 | `GET /categories/{key}/rankings?language=ko&limit=10` | `tools/sync_genrank.py` | 가수 1~10위·점수·전주 순위·GenRank 프로필 slug |
-| AI 6곳별 언급 수 | `GET /categories/{key}/matrix?language=ko&limit=10` | `tools/sync_genrank.py` | 가수별 6곳 언급 수(정렬·표·발견) |
-| 최근 4주 순위 흐름 | `GET /categories/{key}/history?language=ko&weeks=4&top=3` | `tools/sync_genrank.py` | 최근 4주 표·Arijit Singh 17→10 |
-| 카테고리 질문 목록 | `GET /categories/{key}/questions?language=ko&limit=200` | `tools/sync_questions.py` | 질문 400개 페이지 |
-| (다른 데이터) 30초 미리듣기·앨범 | `https://itunes.apple.com/search?term=…&media=music&entity=song&country=US` | `tools/make_playlist.py` | 가수 10팀 × 2곡 `data/playlist.json` |
-
-- 동기화 호출 수: `sync_genrank.py` **126회** (요청 간 3.2초, 분당 30·하루 1,000 한도 준수), `sync_questions.py` **40회**, `make_playlist.py` **10회**(iTunes).
-- **GenRank.com 원문 클릭 링크**(화면의 보이는 버튼, 모두 새 창 `target="_blank" rel="noopener"`):
-  - 카테고리 **`https://www.genrank.com/ko-kr/c/content-music`** — 상단 메뉴 `GenRank 음악 순위 ↗`, 발견 01의 `GenRank ‘음악 아티스트’ 순위 보기 ↗`, 교차 표 위 버튼 `#cross-gr`, 푸터 `GenRank.com ‘음악 아티스트’ 전체 순위 ↗`.
-  - 아티스트 **`https://www.genrank.com/ko-kr/e/{slug}`** (예: 방탄소년단 `/ko-kr/e/방탄소년단`, Arijit Singh `/ko-kr/e/arijit-singh-2`) — 가수 10행의 `GenRank 프로필 보기 ↗`(`a.a-src`), 곡 20행의 `GenRank ↗`(`a.tr-src`), 발견 02~05의 `○○ GenRank 프로필 ↗`, iTunes 최신 발매일 표·교차 통계 표·4주 흐름 표·AI별 순위 표·6곳 언급 수 표의 `GenRank ↗`, 재생 바 `#after-profile`.
-  - 질문 **`https://www.genrank.com/ko-kr/q/{slug}`** — 질문 400장 페이지 안의 GenRank 원문 링크.
-- 측정 주: 홈 머리말·각 표·푸터에 **2026년 12월 20일 주차**(다음 측정 12월 27일) 표시. 응답은 `data/latest.json`에 저장해 두고, 새 주 측정이 나오면 위 스크립트로 다시 받아 페이지를 다시 빌드합니다.
-- **주간 자동 갱신 일정**: `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml` — `on.schedule.cron: "0 0 * * 1"`(매주 월요일 09:00 KST, UTC 월요일 00:00) + `workflow_dispatch`. 단계: `tools/sync_genrank.py --limit 40 --out data/latest.json` → `tools/sync_questions.py --data data/latest.json --out data/questions.json` → `tools/build_static.py` → `tools/build_radio.py` → `tools/make_og_pages.py` → 바뀐 파일 커밋·푸시. 같은 순서를 담은 로컬 스케줄러용 스크립트가 `tools/weekly_sync.sh`이며, 머리 주석에 `0 0 * * 1 cd /path/to/hanmoksori && GENRANK_API_KEY=... sh tools/weekly_sync.sh` crontab 한 줄이 있습니다.
-- **측정 주 감지**: `sync_genrank.py`가 먼저 `GET /runs?language=ko&weeks=4`를 읽어 완료된 실행 중 가장 최신 `week_start`를 고르고 `data/latest.json`의 `meta.week_start`(및 `categories[].week_start`)에 저장합니다. `build_radio.py`는 그 값을 홈 머리말·각 표·푸터의 ‘측정 주 2026년 12월 20일 주차’와 JS 데이터 `D.week`에 넣습니다. 홈의 ‘데이터 상태 확인’(`checkData()`)은 `data/latest.json`을 다시 읽어 `meta.week_start`가 화면의 `D.week`와 다르면 `#week-note`에 ‘새 측정 주(…)가 나왔습니다’를 표시합니다.
-- **응답 저장 위치**: 파일 `data/latest.json`(GenRank 응답 캐시, `meta.week_start`·`generated_at`)·`data/questions.json`·`data/brands.json`·`data/playlist.json`(iTunes) + 브라우저 `localStorage['hanmoksori_data_cache_v1']` — ‘데이터 상태 확인’이 성공하면 `{week_start, checked_at, source:'data/latest.json'}`를 저장하고 다음 방문 때 `#live-status`에 마지막 확인 주를 보여 줍니다 (`index.html:407-409` `DKEY`·`loadDataCache()`·`saveDataCache()`, `:628`, `:667`).
-- **정직 고지 (자동 실행 현황)**: GitHub Actions는 저장소 루트 `.github/workflows/`만 읽습니다. 이 저장소의 배포 경로는 `hanmoksori/` 하위라 워크플로우 파일이 `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml`에 있고, 연결된 GitHub App 토큰에 `workflows` 권한이 없어 루트 `.github/workflows/`로 올리는 푸시가 403으로 거부됩니다. 그래서 지금 자동 실행되는 cron은 없고, 루트에 이 파일을 한 번 올리면 그때부터 위 일정이 자동으로 돕니다. 그 전에는 `tools/weekly_sync.sh`를 서버 crontab(`0 0 * * 1`, 월 09:00 KST)에 걸면 같은 갱신이 됩니다.
+- 동기화 호출 수: `sync_genrank.py` **126회**(분당 30·하루 1,000 한도 준수), `sync_questions.py` **40회**, `make_playlist.py` **10회**(iTunes).
+- **응답 저장 위치**: `data/latest.json`(40개 카테고리 ranking·matrix·history·surfaces) · `data/brands.json`(상위 10위 387개) · `data/questions.json`(400) · `data/playlist.json`(iTunes 20곡) · `data/insights_v14.json`(법칙 5개·탐지기) + 브라우저 `localStorage['hanmoksori_data_cache_v1']`.
+- **주간 자동 갱신 일정**: `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml` — `on.schedule.cron: "0 0 * * 1"`(매주 월요일 09:00 KST) + `workflow_dispatch`. 단계: `sync_genrank.py` → `sync_questions.py` → `analyze_v14.py` → `build_static.py` → `build_radio.py` → `make_og_pages.py` → 바뀐 파일 커밋·푸시. 같은 순서를 담은 로컬 스크립트가 `tools/weekly_sync.sh`입니다.
+- **정직 고지**: GitHub Actions는 저장소 루트 `.github/workflows/`만 읽습니다. 배포 경로가 `hanmoksori/` 하위라 워크플로우 파일이 `hanmoksori/.github/workflows/`에 있고, 연결 토큰의 `workflows` 권한이 없어 루트로 올리는 푸시가 403으로 거부됩니다. 그래서 지금 자동 실행되는 cron은 없고, 루트에 이 파일을 한 번 올리면 같은 단계가 매주 월요일 돌게 되어 있습니다.
 
 ## 3. 화면과 동작
 
-| 기능 | 동작 | 코드 (`index.html` 줄 번호 포함) |
-| --- | --- | --- |
-| 첫 화면 구성 (13차) | 부제(쓰는 순간) → 큰 `▶ 20곡 이어 듣기` → `매주 월요일 알림 (.ics)`·`♡ 관심 저장 N`(`#watch-top`→`w/`)·`곡 목록 복사` → 주간 안내 → **라디오 채널 3개**(1채널 20곡 전체 · 2채널 6곳이 다 꼽은 가수만 · 3채널 내 AI 채널) → `내가 쓰는 AI` 칩 7개 → 검색 → 배경 데이터 링크(`#bg-link`) → 재생 바 → 재생 목록. 옛 장문 문단 2개와 `#status-hint`는 아래 섹션으로 이동 | `index.html:193` 부제 · `:195` `#all` · `:196` `#ics` · `:197` `#watch-top` · `:200` `.weekly-note`·`#countdown` · `:201-206` `.channels` · `:213` `#picknote` · `:220` `#bg-link` · `:243` `#tracks` |
-| 앨범 아트 (12차 유지) | 곡 20행마다 Apple iTunes 앨범 아트 100×100 썸네일(`img.tr-art`, 46px·모바일 40px, `loading=lazy`). `data/playlist.json`의 `artwork` URL 크기 경로만 바꿔 씀 | `build_radio.py` `art_thumb()`·`track_rows()` |
-| 40개 카테고리 교차 필터 (12차 유지 · 13차 배경 데이터) | `#catfilter` — 합의 조건 칩 `전체 40`·`만장일치 6/6 (10)`·`갈림 (30)`·`5갈래 (5)`·`0곳 동의 (1)` · `AI 한 곳만 보기`(`#cf-ai`, 그 AI가 종합 1위와 다른 1위를 꼽은 N개만 + 마지막 칸에 그 AI의 1위) · 카테고리 이름 검색(`#cf-q`) · `필터 지우기`(`#cf-reset`) · 0건 안내(`#cf-empty`). 40행 표 각 행: 카테고리 리포트 링크·GenRank 카테고리 링크·6곳 합의 막대·종합 1위·AI 6곳 1위 요약 | `index.html:330` `#catfilter` · `:342` `#cf-ai` · `:348` `#cftable` · `:678-713` JS(칩 핸들러 `:705`·`cfApply()` `:683`·`cfReset()` `:708`) |
-| 다음 갱신 카운트다운 (12차 유지) | 첫 화면 `#countdown`이 다음 월요일 08:00 KST까지 남은 시간을 1분마다 갱신. 정적 폴백 문구는 빌드 시각 기준 라벨 | `index.html:200` `#countdown` · `:670-675` JS |
-| 큰 ▶ 20곡 이어 듣기 | 첫 화면 맨 위 한 줄 부제 바로 아래의 큰 버튼(`.btn.playbig`) → 30초 미리듣기 자동 재생·다음 곡 넘김, 상단 재생 바에 제목·초·진행 막대 | `index.html:195` `#all` · `:483` `play()` · `:573` 클릭 핸들러 |
-| 곡 선택 뒤 다음 행동 바 | 곡을 고르거나 재생이 끝나면 재생 바 아래에 `다시 듣기`·`♡ 관심 아티스트 담기`·`GenRank 프로필 보기 ↗`·`이번 주 새로 들을 1곡 추천`이 바로 뜸 | `index.html:231-235` `#afterbar` (`:232` 다시 듣기 · `:233` ♡ · `:234` 프로필 · `:235` 추천) · `:450` `showAfter()` · `:494` `ended` · `:500` 다시 듣기 · `:504` ♡ · `:505` 추천 핸들러 |
-| GenRank.com 클릭 버튼 | 가수 10행 `GenRank 프로필 보기 ↗`(`a.a-src`), 곡 20행 `GenRank ↗`(`a.tr-src`), 발견 01~05 `GenRank … ↗`(`a.f-src`), 교차 표 버튼 `#cross-gr`, 표들의 `GenRank ↗`, 상단 메뉴·재생 바 `#after-profile`·푸터 — 전부 `target="_blank" rel="noopener"` | `build_radio.py` `artist_li()`·`track_rows()`·findings·`year_rows()` · `index.html:244`(가수 행)·`:187`(상단 메뉴)·`:234`(`#after-profile`)·`:267`(`#cross-gr`) |
-| 이번 주 새로 들을 1곡 추천 | 아직 안 들은 곡 중 지난주보다 오른 팀(Arijit Singh 17→10) 곡을 먼저 골라 버튼에 곡명·가수를 표시하고 누르면 재생 | `index.html:438` `suggestTrack()` · `:446` `updateSuggest()` |
-| 관심 아티스트 담기(♡)·관심 저장(N) | 가수 옆 ♡ 버튼 또는 재생 바 ♡ 버튼 → 같은 브라우저 `localStorage`(`hanmoksori_watchlist_v1`)에 아티스트 slug 저장, 상단 `관심 저장 N` 링크(`w/`)와 숫자 즉시 갱신. `w/` 관심 브랜드 보드가 같은 키를 읽어 아티스트 카드로 표시 | `index.html:187` `#watch-link`·`#watch-count` · `:416` `syncWatchUI()` · `:431` `toggleWatch()` · `:507` `.love-btn` |
-| 매주 월요일 알림(.ics) | 첫 화면 버튼 `매주 월요일 알림 (.ics)` → `ai-radio.ics` 다운로드 (RRULE:FREQ=WEEKLY;BYDAY=MO, 매주 월 08:00 KST). 버튼 아래 안내 문장에도 반복 일정 설명 | `index.html:196` `#ics` · `:200` `.weekly-note` · `:579` 핸들러 · `build_radio.py` `ics_text` |
-| 가수·노래 검색 | 입력하면 10팀 20곡 중 맞는 가수만 남김, 결과 없으면 안내 + `검색어 지우기` | `index.html:216` `#q` · `:593` `applyFilter()` |
-| 전체/해제 | 10팀 체크가 모두 꺼지면 “고른 가수가 없어 재생 목록이 비어 있습니다” + `전체 선택` | `index.html:241` `#empty-list` · `:610` `updateEmptyList()` |
-| 데이터 상태 확인 | `data/latest.json`을 다시 읽어 측정 주 비교, 성공 시 `localStorage['hanmoksori_data_cache_v1']`에 저장. 3초 넘으면 느린 응답 안내, 실패하면 오류 배너 + `다시 불러오기` | `index.html:360` `#recheck` · `:621` `checkData()` · `:407` `DKEY` · `:408` `loadDataCache()` · `:409` `saveDataCache()` |
-| 상태 처리 미리 보기 | 재생 목록 아래 섹션의 버튼 3개(빈 검색 / 느린 응답 / 오류·재시도)가 같은 화면 처리(`#empty-search`·`#slow-note`·`#error-banner`·`#retry`)를 실제로 켜고 복구. 재생 목록 아래 `#tracks-hint`(줄 246)와 이 섹션의 `#status-hint`(줄 358)가 이 섹션으로 연결 | `index.html:366-368` `#pv-empty`·`#pv-slow`·`#pv-error` · `:640`·`:645`·`:654` 핸들러 · `:663` `#retry` |
-| 곡별 30초 듣기 | 곡 행의 `30초 듣기` (JS 없으면 MP3 링크로 재생) | `index.html:243` `#tracks` · `build_radio.py` `track_rows()` |
-| 체크박스로 골라 듣기 | 가수 옆 체크를 끄면 재생 목록에서 빠짐 | `build_radio.py` `buildOrder()` |
-| 내가 쓰는 AI로 듣기 | 칩 7개(전체 6곳 + AI 6곳) → 그 AI의 언급 수 내림차순으로 가수 순서·재생 목록 재정렬(마지막 선택은 `localStorage['hanmoksori_ai_v1']`). **라디오 채널 프리셋 3개** — 1채널 20곡 전체 · 2채널 6곳이 다 꼽은 가수만(방탄소년단 2곡) · 3채널 내 AI 채널(선택한 AI 상위 5팀 10곡), 누르면 바로 재생 | `selectAI()` `:527` · `applyChannel()` `:549` · `topFiveNames()` `:535` · `setChecksByName()` `:539` |
-| 곡 목록 복사 | 20곡 번호 목록 + 출처·측정 주·주소를 클립보드로 | `:581` `#copy` |
-| 부록 페이지 | `/c/` 40개 카테고리, `/c/{key}/` 카테고리 리포트, `/b/`·`/b/{slug}/` 387개 아티스트 리포트, `/q/`·`/q/{slug}/` 400개 질문 페이지, `/w/` 관심 브랜드 보드 | `tools/build_static.py` `build_category_page()`·`build_brand_page()`·`build_question_page()`·`build_watch_page()` |
-
-### 상태 처리 (빈 결과·느린 응답·오류) — 코드 위치와 줄 번호
-
-| 상황 | 화면 동작 | 코드 위치 (생성된 `index.html` 기준) | 스크린샷 |
-| --- | --- | --- | --- |
-| 홈 검색 결과 없음 | “OO와 맞는 가수·노래가 없습니다” + `검색어 지우기` → 10팀 20곡 복원 | `index.html:240` `#empty-search` · `:593` `applyFilter()` · `:603` 안내 문구 | [empty-search.png](docs/empty-search.png) |
-| 재생 목록 빈 상태(체크 모두 해제) | “고른 가수가 없어 재생 목록이 비어 있습니다” + `전체 선택` | `index.html:241` `#empty-list`·`#selectall` · `:610` `updateEmptyList()` | — |
-| 홈 응답 3초 이상 느림 | “응답이 3초 넘게 걸립니다 — data/latest.json을 다시 읽는 중입니다…” (`#slow-note`, 3,000ms 타이머) | `index.html:361` `#slow-note` · `:621` `checkData()` (`setTimeout(…, 3000)`) | [slow-response.png](docs/slow-response.png) |
-| 홈 데이터 다시 읽기 실패 | 오류 배너(`role=alert`) + `다시 불러오기`(`#retry`) → 재시도, 캐시된 목록은 유지 | `index.html:362` `#error-banner`·`:663` `#retry` · `:621` `checkData()` `.catch()` | [error-state.png](docs/error-state.png) |
-| 상태 처리 미리 보기 — 빈 검색 | 버튼 → 검색어를 넣어 `#empty-search` 안내를 켜고 `검색어 지우기`로 복구 | `index.html:366` `#pv-empty` · `:640` 핸들러 → `applyFilter()` | [empty-search.png](docs/empty-search.png) |
-| 상태 처리 미리 보기 — 느린 응답 | 버튼 → `#slow-note` 즉시 표시, 2.2초 뒤 `checkData()`로 정상 확인·자동 복구 | `index.html:367` `#pv-slow` · `:645` 핸들러 → `checkData()` | [slow-response.png](docs/slow-response.png) |
-| 상태 처리 미리 보기 — 오류·재시도 | 버튼 → `#error-banner` 즉시 표시, `다시 불러오기`를 누르면 `checkData()`로 복구 | `index.html:368` `#pv-error` · `:654` 핸들러 · `:663` `#retry` | [error-state.png](docs/error-state.png) |
-| 홈이 데이터를 못 불러옴 | 홈은 데이터를 HTML에 직접 넣어(정적 생성) 첫 화면 표시에는 fetch가 필요 없음. 자바스크립트 꺼짐·크롤러에도 가수 10팀·노래 20곡·발견 5개·iTunes 표·교차 통계가 그대로 보임 | `tools/build_radio.py` | [home-desktop.png](docs/home-desktop.png) |
-| 재생 차단(브라우저 자동재생 정책) | “브라우저가 재생을 막았습니다. 곡의 30초 듣기를 눌러 주세요” 안내 | `index.html:483` `play()` `.catch()` | — |
-| 브랜드 검색 결과 없음 | 검색어 안내 + 지우기 | `assets/app.js` `applyFilter()` | [empty-search.png](docs/empty-search.png) |
-| 관심 브랜드 없음 | “아직 담은 브랜드가 없습니다” + 역검색 링크 | `assets/app.js` `renderWatchBoard()` | [watch-empty.png](docs/watch-empty.png) |
-| API/데이터 로드 실패 | 오류 배너(`role=alert`) + `다시 불러오기` | `assets/app.js` `initWatch()` `.catch()` | [error-state.png](docs/error-state.png) |
-| 응답이 3초 이상 느림 | “데이터를 새로 불러오는 중입니다…” 안내, 로드되면 숨김 | `assets/app.js` `initWatch()` `setTimeout(…,3000)` | [slow-response.png](docs/slow-response.png) |
-| 없는 주소 | 안내 + 홈 링크 (`404.html`) | `tools/build_static.py` `build_404()` | — |
-
-### 모바일·접근성·가독성
-
-- 첫 화면 가독성: 한 줄 부제(18~21px, `line-height:1.5`) → 큰 `▶ 20곡 이어 듣기`(높이 58px, 20px 굵은 글자) → 보조 버튼 → 안내 문장 → 라디오 채널 3개 → AI 칩 → 검색 → 배경 데이터 링크 순서. 본문 `line-height:1.66`, 섹션 간격 48px, 표 셀 여백 10px. 40개 카테고리 교차 표(`#cross40`·`#catfilter`)는 `#background`(보조 탐색) 아래, 상태 처리 미리 보기는 맨 아래 섹션에 따로 둡니다.
-- 375px에서 가로 넘침 0·화면 밖 요소 0, 곡 버튼·칩·♡ 버튼·`GenRank 프로필 보기 ↗`·채널 버튼 최소 높이 44px, 재생 바는 상단 고정, `aria-label`·`aria-pressed`·`aria-live`, `#bar` role=progressbar, 브라우저 기본 포커스 링 대신 3px 빨강 포커스 표시.
-- 스크린샷: `docs/home-desktop.png`(1440×900) · `docs/channels.png` · `docs/new-entry.png` · `docs/background.png` · `docs/home-full.png` · `docs/home-tracks.png` · `docs/catfilter.png` · `docs/catfilter-unanimous.png` · `docs/catfilter-ai.png` · `docs/mobile-home-375-top.png`(375×812) · `docs/mobile-channels-375.png` · `docs/mobile-new-entry-375.png` · `docs/mobile-home-375.png` · `docs/mobile-home-375-playing.png` · `docs/mobile-catfilter-375.png` · `docs/mobile-cross40-375.png` · `docs/cross40.png` · `docs/cross-stats.png` · `docs/status-preview.png` · `docs/empty-search.png` · `docs/slow-response.png` · `docs/error-state.png` · `docs/og-pages.png`
-- 자동 점검: `verify/check_radio.py`(13차 확장) — 로컬·배포 126/126 통과(가수 10·곡 20·미리듣기 URL 20·가수 `GenRank 프로필 보기 ↗` 링크 10·곡 `GenRank ↗` 링크 20·발견 GenRank 링크 6·교차 표 `GenRank ↗` 10과 `#cross-gr`·`target="_blank"`·히어로 부제·큰 ▶ 버튼·**첫 화면 라디오 우선(제목·h1)·순위/비교 표현 0·라디오 채널 3개 원클릭 재생·NEW 새 진입(Arijit Singh 17→10위)·재생 진행률(`#curpos`·`#bar`·`#nextup`)·`#background` 아래 `#cross40`/`#catfilter`·`#codesnip` 코드 12줄·모바일 375px 화면 밖 요소 0·터치 44px·앨범 아트 20장 로드**·AI 칩 재정렬·재생·곡 선택 후 다음 행동 바 4개·새 곡 추천·♡ 관심 저장(localStorage·상단 카운터)·곡 목록 복사·검색 필터·빈 검색 안내·빈 재생 목록 안내·상태 안내 한 줄 2개·데이터 상태 정상/느린 응답/오류/재시도·`localStorage['hanmoksori_data_cache_v1']` 저장·상태 처리 미리 보기 3개·발견 5·iTunes 발매일 표 10행·교차 통계 표 5행과 평균 4.5/6.2위·iTunes 링크 10·.ics RRULE·부록 5개 주소 200·375px 넘침 0·페이지 오류 0). 결과 `evidence/radio/radio_check.json`.
-- 숫자 일관성 점검: `verify/check_v13.py` — `data/latest.json`에서 다시 계산한 40개 카테고리 × AI 6곳 수치(만장일치 10·갈림 30·5갈래 5·0/6 뷰티 및 미용 서비스·일치율 32/40·25/40·24/40·23/40·19/40·19/40·언급량 7,637·4,105·1.86배·쌍 24/40·16/40·18/40·다른 1위 98번·10위 밖 0번)와 `data/playlist.json` 수치(4.5·6.2·1.7·연도별 평균·87일·2,757일 등)가 `index.html`·`README.md`·`submission_desc_v13.txt`에 모두 같은지 확인, 금지 빈말 0건, **827장 + 목차 4장 + 홈 = 832개 og:image PNG 파일 실제 존재·1200×630·내용 고유·각 HTML og:image/twitter:image URL 일치·827개 URL 고유**, README 최상단 코드 스니펫 12줄이 `index.html` 인라인 JS와 그대로 일치, README 줄 번호 일치, GenRank 클릭 버튼·주간 워크플로우·`tools/weekly_sync.sh`·`hanmoksori_data_cache_v1` 확인.
-- 개별 페이지 메타데이터: 위 §0-1 요약 표와 HTML 발췌, 전체 값은 `docs/seo-evidence.md`. 생성 코드는 `tools/build_static.py`의 `head_html()`과 `tools/make_og_pages.py`.
-- 기존 카테고리·아티스트·질문 페이지 빌드: `tools/build_static.py` (정적 827페이지·sitemap 830 URL·robots·404), og:image는 `tools/make_og_pages.py`(832개).
+| 기능 | 동작 |
+| --- | --- |
+| 첫 화면 (14차) | 왼쪽: 제목 → 부제 → `▶ 20곡 이어 듣기`·`매주 월요일 알림(.ics)`·`♡ 관심 저장`·`곡 목록 복사` → 주간 안내. 오른쪽: **차트 이상치 탐지기** — 검색 입력, 가수 10팀+최대 이상치 칩, `내가 쓰는 AI` 칩, **이상치 신호 카드**. 1000px 이상 2단, 모바일 1단 |
+| 이상치 신호 카드 | 롱런 vs 반짝 확률(순위별 4주 전이 유지/상승/하락 %, 막대) · 내 AI 전이(선택 AI의 1위 픽이 종합 1위가 될 확률 + 이 브랜드의 그 AI 언급·순위) · 이상치 신호(AI 6곳 순위 격차, 과대언급 배율, 점수-언급 잔차 σ, 4주 궤적, 급등, 1·2위 점수비) · 4주 스파크라인 · `GenRank 프로필 ↗`·`GenRank ‘카테고리’ 순위 ↗`·`카테고리 리포트` · 음악 아티스트면 `▶ 이 가수 30초 듣기`·`♡ 관심 가수` |
+| 탐지기 검색 | 387개 브랜드·가수 이름 부분 일치. 없으면 “…와 맞는 가수·브랜드가 없습니다 — 40개 카테고리 상위 10위 387개 중에서 찾으세요” 안내(`#det-note`) |
+| 내가 쓰는 AI 칩 | AI 6곳 + 전체. 바꾸면 신호 카드의 전이 확률과 라디오 순서가 함께 바뀜(마지막 선택 `localStorage['hanmoksori_ai_v1']`) |
+| 숨은 법칙 5개 (`#laws`) | 법칙마다 제목·본문(n·검정·p값)·SVG 차트 1개·캡션·GenRank 링크. 방법 메모(점수-언급 r=0.989, +2σ 이상치, 과대언급 57칸) |
+| 4주 전이 행렬 (`#transition`) | 이번 주 순위 1~5위 → 다음 주 순위 1~5위·6위+ 횟수와 유지율 표 + 4주 변동 큰 카테고리 5곳 |
+| 라디오 에피소드 (`#radio`, 서브 기능) | 20곡 30초 미리듣기 이어 듣기·재생 진행률(`#bar` role=progressbar)·다음 곡 예고·채널 프리셋 3개(20곡 전체 / 6곳이 다 꼽은 가수만 / 내 AI 상위 5팀)·NEW 새 진입(Arijit Singh 17→10위)·앨범 아트 20·곡 목록 복사·.ics·관심 저장·곡 검색 |
+| 결과에서 바로 할 일 | `▶ 20곡 이어 듣기`, `다시 듣기`·`♡ 관심 아티스트 담기`·`GenRank 프로필 보기 ↗`·`이번 주 새로 들을 1곡 추천`(`#afterbar`), 카드의 `▶ 이 가수 30초 듣기` |
+| 배경 데이터 | `#cross40`(만장일치 10개(25%) vs 갈림 30개(75%)·5갈래 5개·뷰티 및 미용 서비스 0/6) · `#catfilter`(40개 카테고리 교차 필터: 합의 칩 5·AI 한 곳 보기 7옵션·이름 검색·40행 GenRank 링크) |
+| 상태 처리 | `#status` — 빈 검색·느린 응답(3초)·오류 배너+`다시 불러오기`(#retry) 미리 보기 3버튼, 실제 `checkData()`와 같은 코드. `#codesnip` 12줄·README 최상단 코드와 동일 |
+| 부록 페이지 | `/c/`·`/c/{key}/` 40, `/b/`·`/b/{slug}/` 387, `/q/`·`/q/{slug}/` 400, `/w/` 관심 브랜드 보드 |
 
 ## 4. 디자인
 
-- **방송 편성표 콘셉트**: 종이색(`#f5f1e8`) 바탕·먹색(`#191713`) 글자·규칙선(`#d8d0bf`)·빨강 신호등(`#b3261e`)·파랑 링크(`#1f4e79`). 그라데이션·이모지 아이콘·색 띠 카드·숫자 상자 격자·유리 효과 없음.
-- 제목은 명조(Noto Serif KR), 수치는 등폭 정렬, 표는 가로 스크롤 래퍼. 재생 바는 상단 고정이며 ‘ON AIR’ 빨간 점으로 상태를 표시합니다.
-- 새 GenRank 클릭 버튼(`.a-src`·`.gbtn`·`.f-src`)은 먹색 1.5px 보더 + 3px 모서리로 기존 `.btn.ghost`·`.afterbar a`와 같은 결을 씁니다. 곡 행의 `GenRank ↗`(`.tr-src`)는 작은 파랑 밑줄 링크라 목록의 흐름을 끊지 않습니다.
-- 화면 문구는 이번 주 실제 숫자·이름(측정 주 2026-12-20, 170회, 2위↔10위, 17→10위, 4.5위·6.2위, 2,757일, 40개 카테고리 만장일치 10개(25%) vs 갈림 30개(75%))만 씁니다.
-- **첫 화면 정보 순서 (13차)**: 부제(쓰는 순간) → 큰 `▶ 20곡 이어 듣기` → 보조 버튼 3개 → 주간 안내 → **라디오 채널 3개** → `내가 쓰는 AI` 칩 한 줄 → 검색 → 배경 데이터 링크 → 재생 바 → 재생 목록. 1440×900 첫 화면에 재생 바까지 보이고 첫 곡은 바로 아래에서 시작합니다. 40개 카테고리 교차 표는 `#background`(보조 탐색) 아래로 내렸습니다.
-- **앨범 아트 (12차 유지 · 13차 NEW 배지)**: 곡 20행 왼쪽에 46px(모바일 40px) 둥근 모서리 3px 앨범 아트(Apple iTunes artwork, 100×100 썸네일). 표·버튼·링크의 먹색 1.5px 보더·3px 모서리 규칙은 그대로입니다.
-- **모바일 카테고리 표 (12차 유지)**: 520px 이하에서 `#cftable`은 가로 스크롤 대신 카테고리별 쌓인 목록(합의·종합 1위·AI 6곳 1위에 `data-label` 라벨)으로 바뀝니다. 375px 가로 넘침 0.
-- **개별 공유 그림(og:image) 832개**: 홈 `og-image.png`·목차 `c/og.png`·`b/og.png`·`q/og.png`·`w/og.png`·개별 `c/{key}/og.png` 40·`b/{slug}/og.png` 387·`q/{slug}/og.png` 400 — 같은 종이·먹·빨강 규칙의 1200×630 편성표 카드(제목·한 줄 요약·AI 6곳 공통 1위 막대·측정 주·출처). `tools/make_og_pages.py`가 `data/latest.json`·`data/questions.json`·`data/brands.json`으로 매주 다시 그립니다.
+- **신문 신호 지면 콘셉트**: 종이색(`#f6f2e9`) 바탕·먹색(`#191713`)·규칙선(`#d5ccba`)·빨강 신호(`#a8231b`)·파랑 링크(`#1d4c78`). 그라데이션·이모지 아이콘·숫자 상자 격자·유리 효과 없음.
+- 제목은 명조(Noto Serif KR), 수치는 등폭 정렬, 표는 가로 스크롤 래퍼. SVG 차트 5개는 같은 종이·먹·빨강 규칙의 막대·산점도입니다.
+- **모바일(390×844)**: 첫 화면에 제목·부제·4버튼·(반복 안내)·탐지기 검색 입력창까지 노출. 검색·칩·카드 버튼 최소 높이 44px, 320px까지 가로 넘침 0.
+- **데스크톱(1440×900)**: 최대 폭 1120px, 히어로 좌(제목·버튼)/우(탐지기) 2단. 첫 화면에 신호 카드의 롱런 확률·내 AI 전이·이상치 신호 시작이 보입니다.
+- **개별 공유 그림(og:image) 832개**: 홈 `og-image.png`는 “이 곡, 다음 주에도 1위일까 — 숨은 법칙 5개” 문구와 법칙 4줄.
 
 ## 5. 파일 구조
 
 ```
-index.html               홈(이번 주 AI 라디오, 단일 파일 — CSS·JS·데이터 인라인)
+index.html               홈(차트 이상치 탐지기, 단일 파일 — CSS·JS·데이터 인라인)
 ai-radio.ics             매주 월요일 반복 일정
 c/index.html, c/{key}/   카테고리 40개 목차·리포트
-b/index.html, b/{slug}/  아티스트 387개 목차·리포트
+b/index.html, b/{slug}/  브랜드 387개 목차·리포트
 q/index.html, q/{slug}/  질문 400개 목차·페이지
-w/index.html             관심 브랜드 보드 (localStorage · 홈 ♡ 관심 아티스트와 같은 키)
+w/index.html             관심 브랜드 보드 (localStorage)
 data/latest.json         GenRank.com API v2 응답 캐시 (is_sample:false, week 2026-12-20)
+data/brands.json         상위 10위 387개 브랜드 인덱스 (AI별 언급·순위)
+data/insights_v14.json   법칙 5개·4주 전이·탐지기 387개 (analyze_v14.py 출력)
 data/playlist.json       iTunes 30초 미리듣기·앨범 정보 (가수 10팀 × 2곡)
 data/questions.json      카테고리별 질문 목록 400개
-data/brands.json         아티스트 색인 387개
 tools/sync_genrank.py    GenRank 동기화 (126회)
 tools/sync_questions.py  질문 동기화 (40회)
 tools/make_playlist.py   iTunes 미리듣기 수집 (10회)
-tools/weekly_sync.sh     주간 갱신 실행 스크립트 (crontab 0 0 * * 1, 월 09:00 KST)
+tools/analyze_v14.py     14차 통계 분석 — 법칙 5개·전이 행렬·이상치·탐지기 (표준 라이브러리만)
+tools/build_home_v14.py  탐지기·법칙 5개·전이 행렬 HTML/SVG/CSS/JS 조각
+tools/build_radio.py     홈·목차·ics 빌드
 tools/build_static.py    부록 페이지 827개 빌드 (head_html 메타)
-tools/build_radio.py     홈·목차·ics 빌드 (교차 통계 자동 계산 · 40개 카테고리 × AI 6곳 compute_cross40())
-tools/make_og_pages.py   832개 고유 og:image PNG 1200×630 생성 (Pillow — 홈·목차 4·c 40·b 387·q 400)
-.github/workflows/hanmoksori-weekly-sync.yml  주간 자동 갱신 워크플로우 (cron 0 0 * * 1 — 루트 등록은 workflows 권한으로 막힘, README §2 고지)
-docs/                    스크린샷·API 응답 원본·seo-evidence.md
-verify/check_radio.py    홈 Playwright 점검
-verify/check_v13.py      13차 점검 — 40개 카테고리 수치 일관성·금지어 0·832개 og:image PNG·README 최상단 API 표·코드 12줄·스크린샷·줄 번호 점검
+tools/make_og_pages.py   832개 고유 og:image PNG 1200×630 (Pillow)
+tools/make_og_image.py   홈 og-image.png 1200×630 (Playwright)
+tools/weekly_sync.sh     주간 갱신 실행 스크립트 (analyze_v14 포함)
+.github/workflows/hanmoksori-weekly-sync.yml  주간 자동 갱신 워크플로우 (cron 0 0 * * 1)
+docs/                    스크린샷(v14-*.png · mobile-*.png · home-desktop.png) · API 응답 원본 · seo-evidence.md
+verify/check_v14.py      정적 점검 — 수치 재계산 일치·법칙 5개·탐지기 387·금지어 0·832 og:image·메타·키 미노출
+verify/verify_v14.py     Playwright 점검 — 69항목(오류 0·가로 넘침 0·탐지기 동작·라디오·상태 처리·터치 44px·스크린샷)
+verify/check_v13.py 등   이전 회차 점검 기록(참고)
 ```
 
 ## 6. AI 도구와 라이선스

@@ -45,6 +45,7 @@ jobs:
 
       - name: Build static report pages (home · 40 categories · brands · questions · watch)
         run: |
+          python3 tools/analyze_v14.py
           python3 tools/build_static.py
           python3 tools/build_radio.py
 
@@ -62,7 +63,7 @@ jobs:
         run: |
           git config user.name "hanmoksori-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A data/latest.json data/questions.json data/brands.json index.html og-image.png sitemap.xml robots.txt favicon.svg c b q w
+          git add -A data/latest.json data/questions.json data/brands.json data/insights_v14.json index.html og-image.png sitemap.xml robots.txt favicon.svg c b q w
           if git diff --cached --quiet; then
             echo "변경 없음 — 커밋 생략"
           else
