@@ -460,7 +460,7 @@ def detector_section(ins: dict, surfaces: list[str], week: str, default_key: str
 # ------------------------------------------------------------------ CSS
 def detector_css() -> str:
     return """
-/* ===== 14차: 차트 이상치 탐지기 · 숨은 법칙 · 4주 전이 ===== */
+/* ===== 14차: 숨은 법칙 · 4주 전이 · 롱런 확률 카드 (15차에서 재사용) ===== */
 :root{--hot:#a8231b;--cool:#7a8ea1}
 body{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo",system-ui,sans-serif}
 h1,h2,.brand,.sc-name,.th3{font-family:"Noto Serif KR","Noto Serif CJK KR",Georgia,serif}

@@ -64,14 +64,16 @@ def main() -> int:
     l2 = ins.get("law2") or {}
     l3 = ins.get("law3") or {}
     l4 = ins.get("law4") or {}
+    l5 = ins.get("law5") or {}
     ais = {a["name"]: a for a in (l4.get("ais") or [])}
     gem = ais.get("Gemini 3.5 Flash-Lite") or {}
+    music1 = next((x for x in (ins.get("detector") or []) if x.get("c") == "content-music" and x.get("r") == 1), {})
     rows = []
     for nm, sc in [
-        ("만장일치 = 1위 독주", f'ρ={l1.get("spearman_rho", 0):.3f} · n={l1.get("n_cats", 0)}'),
-        ("이견 98번 중 종합 2위", f'{l2.get("r2", 0)}번 ({l2.get("r2_pct", 0):.1f}%)'),
-        ("1위 유지율 (4주 전이)", f'{l3.get("from1", {}).get("to1", 0)}/{l3.get("from1", {}).get("n", 0)} ({l3.get("from1_keep_pct", 0):.1f}%)'),
-        ("말 많은 AI의 합의율", f'Gemini 3.5 Flash-Lite {gem.get("share_pct", 0):.1f}% 언급 → {gem.get("agree_rate_pct", 0):.1f}%'),
+        (f'{music1.get("n", "1위")} · 만장일치 6/6', f'롱런 확률 {l3.get("from1_keep_pct", 0):.1f}% · 1위 유지 {l3.get("from1", {}).get("to1", 0)}/{l3.get("from1", {}).get("n", 0)}'),
+        ("4주 전이 420번", f'1위 유지 {l3.get("from1_keep_pct", 0):.1f}% · 급등 되돌림 54.5%'),
+        ("AI의 반전 픽 98번 중", f'{l2.get("r2", 0)}번({l2.get("r2_pct", 0):.1f}%)은 정확히 종합 2위'),
+        ("합의가 갈릴수록 요동", f'ρ={l5.get("agree_vs_churn_rho", 0):.3f} · p={l5.get("agree_vs_churn_p", 0):.3f}' ),
     ]:
         rows.append(f'<div class="row"><span class="nm">{esc(nm)}</span><span class="sc">{esc(sc)}</span></div>')
 
@@ -84,7 +86,7 @@ html,body{{margin:0;width:1200px;height:630px;background:#f5f1e6;color:#17211c;
 .logo{{font-family:"Noto Serif CJK KR","Noto Serif KR",Georgia,serif;font-weight:900;font-size:52px;letter-spacing:-.03em;line-height:1}}
 .logo-sub{{font-size:14px;letter-spacing:.18em;font-weight:800;color:#a23c21;font-family:monospace}}
 .kick{{margin:20px 0 8px;font-size:15px;font-weight:800;letter-spacing:.12em;color:#a23c21;font-family:monospace}}
-h1{{margin:0 0 10px;font-family:"Noto Serif CJK KR","Noto Serif KR",Georgia,serif;font-size:53px;line-height:1.12;letter-spacing:-.03em;font-weight:900}}
+h1{{margin:0 0 10px;font-family:"Noto Serif CJK KR","Noto Serif KR",Georgia,serif;font-size:46px;line-height:1.14;letter-spacing:-.03em;font-weight:900}}
 h1 em{{font-style:normal;color:#a23c21}}
 .sub{{font-size:19px;line-height:1.48;color:#33413a;margin:0 0 12px;font-family:"Noto Serif CJK KR","Noto Serif KR",Georgia,serif}}
 .rows{{display:flex;flex-direction:column;gap:2px;margin-top:auto}}
@@ -97,10 +99,10 @@ h1 em{{font-style:normal;color:#a23c21}}
 .foot{{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;border-top:3px double #17211c;padding-top:8px;font-size:14px;color:#5d6a61}}
 .foot b{{color:#17211c}} .url{{font-family:monospace;font-size:15px;color:#17211c}}
 </style></head><body><div class="frame">
-  <div class="top"><span class="logo">한목소리</span><span class="logo-sub">차트 이상치 탐지기 · GENRANK.COM 2027</span></div>
+  <div class="top"><span class="logo">한목소리</span><span class="logo-sub">이번 주 AI 라디오 · GENRANK.COM 2027</span></div>
   <p class="kick">GENRANK.COM API V2 · {esc(fmt_week(meta.get("week_start")))} ({esc(meta.get("week_start"))}) · {total}개 카테고리 × AI 6곳 · 2,400칸</p>
-  <h1>이 곡, 다음 주에도<br><em>1위</em>일까 — 숨은 법칙 5개</h1>
-  <p class="sub">AI 6곳 순위표 2,400칸과 4주 전이 420번에서 찾은 숨은 법칙 5개. 가수·브랜드를 고르면 롱런/반짝 확률과 내 AI가 꼽은 1위가 종합 1위까지 갈 확률이 즉시 나옵니다.</p>
+  <h1>이번 주 AI 라디오 —<br><em>AI 6곳의 숨은 법칙</em>으로 듣는 10팀 20곡</h1>
+  <p class="sub">AI 6곳이 가장 많이 부른 가수 10팀의 노래 20곡을 첫 화면에서 누르면 바로 이어 듣는 30초 미리듣기 라디오. 곡마다 4주 전이 420번에서 계산한 롱런 확률 배지가 붙습니다.</p>
   <div class="rows">{"".join(rows)}</div>
   <div class="foot"><span><b>데이터 출처: GenRank.com</b> · 측정 주 {esc(meta.get("week_start"))}</span><span class="url">janghoik1.github.io/JangHoIk1/hanmoksori/</span></div>
 </div></body></html>"""

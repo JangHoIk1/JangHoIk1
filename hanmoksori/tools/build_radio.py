@@ -25,8 +25,9 @@ GR = "https://www.genrank.com/ko-kr"
 import sys as _sys
 _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from analyze_v14 import analyze  # noqa: E402
-from build_home_v14 import (  # noqa: E402
-    detector_section, laws_section, transition_section, detector_css, detector_js,
+from build_home_v14 import detector_css  # noqa: E402
+from build_home_v15 import (  # noqa: E402
+    music_badges, artgrid_html, laws_details, transition_details, forecast_section, v15_css, v15_js,
 )
 
 def esc(v) -> str:
@@ -205,6 +206,11 @@ def main() -> int:
             "tracks": a.get("tracks") or [],
         })
 
+    # 15차: 곡·카드에 붙는 한 줄 배지 (롱런 확률·4주 궤적·AI별 격차·새 진입) — insights_v14.json에서 계산
+    badges = music_badges(ins, artists)
+    for a in artists:
+        a["badge"] = (badges.get(a["slug"]) or {}).get("full", "")
+
     # 6곳 각각의 순위(언급 수 내림차순, 동점은 공동 순위)
     surf_ranks = []
     for s in range(n_surf):
@@ -292,11 +298,17 @@ def main() -> int:
     # ---- 첫 HTML에 들어가는 트랙 목록 (JS 없이도 보임)
     slug_by_name = {a["name"]: a["slug"] for a in artists}
 
-    def art_thumb(url: str | None) -> str:
-        """iTunes artwork URL을 100px 썸네일로 (mzstatic는 크기 경로를 바꿔도 같은 그림)."""
+    def art_thumb(url: str | None, size: int = 100) -> str:
+        """iTunes artwork URL을 size px 썸네일로 (mzstatic는 크기 경로를 바꿔도 같은 그림)."""
         if not url:
             return ""
-        return re.sub(r"\d+x\d+bb\.", "100x100bb.", url)
+        return re.sub(r"\d+x\d+bb\.", f"{size}x{size}bb.", url)
+
+    # 앨범 아트 그리드용 200px 표지 — 가수마다 첫 곡의 표지
+    for a in artists:
+        t0 = (a["tracks"] or [{}])[0]
+        a["artwork_200"] = art_thumb(t0.get("artwork"), 200)
+    artgrid = artgrid_html(artists, badges)
 
     def track_rows(a: dict, is_new: bool = False) -> str:
         gr_artist = f'{GR}/e/{esc(a["slug"])}'
@@ -312,7 +324,7 @@ def main() -> int:
                 f'<span class="tr-title">{esc(t["trackName"])}{new_tag}</span>'
                 f'<span class="tr-meta">{esc(t["artistName"])} · {esc(t.get("collectionName") or "")} · {esc(fmt_date(t.get("releaseDate")))} · {esc(fmt_len(t.get("ms")))} · '
                 f'<a class="tr-src" href="{gr_artist}" target="_blank" rel="noopener" aria-label="{esc(a["name"])} GenRank 순위 보기 (새 창)">GenRank ↗</a></span>'
-                f'<a class="tr-play" href="{esc(t["previewUrl"])}" data-preview="{esc(t["previewUrl"])}" data-title="{esc(t["trackName"])}" data-artist="{esc(a["name"])}" aria-label="{esc(t["trackName"])} 30초 듣기">30초 듣기</a>'
+                f'<a class="tr-play" href="{esc(t["previewUrl"])}" data-preview="{esc(t["previewUrl"])}" data-title="{esc(t["trackName"])}" data-artist="{esc(a["name"])}" data-badge="{esc(a.get("badge", ""))}" aria-label="{esc(t["trackName"])} 30초 듣기">30초 듣기</a>'
                 '</li>'
             )
         return "".join(out)
@@ -331,6 +343,7 @@ def main() -> int:
             f'<a class="a-src" href="{GR}/e/{esc(a["slug"])}" target="_blank" rel="noopener" aria-label="{esc(a["name"])} GenRank 프로필 보기 (새 창)">GenRank 프로필 보기 ↗</a></div>'
             f'<p class="a-num">이번 주 6곳 언급 <b>{a["total"]}</b>회 · 점수 {a["score"]:.2f} · AI별 '
             + " / ".join(f'{esc(surfaces[s])} {a["mentions"][s]}' for s in range(n_surf)) + '</p>'
+            f'<p class="a-badge">{esc(a.get("badge", ""))}</p>'
             f'<ol class="tracks">{track_rows(a, is_new)}</ol></li>'
         )
 
@@ -643,6 +656,7 @@ def main() -> int:
         "surfaces": surfaces,
         "nsurf": n_surf,
         "artists": [{"rank": a["rank"], "name": a["name"], "slug": a["slug"], "mentions": a["mentions"],
+                     "badge": a.get("badge", ""),
                      "tracks": [{"title": t["trackName"], "artist": t["artistName"], "preview": t["previewUrl"]} for t in a["tracks"]]}
                     for a in artists],
         "week": week,
@@ -818,11 +832,11 @@ tr.cf-row.is-hidden{display:none}
 @media (max-width:520px){
  .cfchip,.cf-ctl select,.cf-ctl input{min-height:44px}
 }
-""" + detector_css()
+""" + detector_css() + v15_css()
 
-    ins_html_detector = detector_section(ins, surfaces, week)
-    ins_html_laws = laws_section(ins, week)
-    ins_html_transition = transition_section(ins, week)
+    ins_html_laws = laws_details(ins, week)
+    ins_html_transition = transition_details(ins, week)
+    ins_html_forecast = forecast_section(ins, surfaces, week)
 
     js = ("""
 (function(){
@@ -896,13 +910,14 @@ tr.cf-row.is-hidden{display:none}
  function buildOrder(){
    var items=[];
    var li=[].slice.call(tracksEl.querySelectorAll('.artist'));
-   li.forEach(function(el){ if(el.classList.contains('is-hidden')) return; if(el.querySelector('.a-check').checked){ el.querySelectorAll('.tr-play').forEach(function(a){ items.push({url:a.dataset.preview,title:a.dataset.title,artist:a.dataset.artist,el:a}); }); } });
+   li.forEach(function(el){ if(el.classList.contains('is-hidden')) return; if(el.querySelector('.a-check').checked){ el.querySelectorAll('.tr-play').forEach(function(a){ items.push({url:a.dataset.preview,title:a.dataset.title,artist:a.dataset.artist,badge:a.dataset.badge||'',el:a}); }); } });
    order=items;
  }
  function mark(a){
    [].slice.call(tracksEl.querySelectorAll('.tr-play.is-playing')).forEach(function(x){x.classList.remove('is-playing');});
    [].slice.call(tracksEl.querySelectorAll('.artist.is-current')).forEach(function(x){x.classList.remove('is-current');});
    if(a){a.el.classList.add('is-playing'); var art=a.el.closest('.artist'); if(art) art.classList.add('is-current');}
+   [].slice.call(document.querySelectorAll('.artcard')).forEach(function(c){ var on=!!(a && c.dataset.artist===a.artist); c.classList.toggle('is-playing', on); c.setAttribute('aria-pressed', on?'true':'false'); });
  }
  function updatePlayerLine(){
    var cp=document.getElementById('curpos'); if(cp) cp.textContent=(idx>=0&&order[idx])?(idx+1)+' / '+order.length:'0 / '+order.length;
@@ -918,6 +933,7 @@ tr.cf-row.is-hidden{display:none}
    if(i<0||i>=order.length) return;
    idx=i; var t=order[idx];
    bar.style.width='0%'; var pb=document.getElementById('bar'); if(pb) pb.setAttribute('aria-valuenow','0');
+   var nbg=document.getElementById('nowbadge'); if(nbg){ nbg.textContent=t.badge||''; nbg.hidden=!t.badge; }
    updatePlayerLine();
    audio.src=t.url; audio.play().then(function(){playing=true; mark(t); cur.textContent=t.title+' — '+t.artist; btn.textContent='일시정지';}).catch(function(){ playing=false; btn.textContent='재생'; cur.textContent='브라우저가 재생을 막았습니다. 곡의 30초 듣기를 눌러 주세요.'; });
    played[t.url+'|'+t.title]=true;
@@ -1009,6 +1025,8 @@ tr.cf-row.is-hidden{display:none}
    chMode='all'; setChannelButtons('all'); setChecksByName(null);
    buildOrder(); updateEmptyList();
    if(order.length) play(0);
+   var nb=document.getElementById('nowbar');
+   if(nb){ var r=nb.getBoundingClientRect(); if(r.top<0 || r.top>window.innerHeight-80){ nb.scrollIntoView({block:'start'}); } }
  });
  // 캘린더(.ics) 내려받기
  document.getElementById('ics').addEventListener('click', function(){ window.location.href='ai-radio.ics'; });
@@ -1145,7 +1163,7 @@ tr.cf-row.is-hidden{display:none}
    cfe.addEventListener('click', function(e){ if(e.target && e.target.id==='cf-empty-reset') cfReset(); });
    cfApply();
  })();
-""" + detector_js() + """
+""" + v15_js() + """
 })();
 """).replace("__DATA__", js_data)
 
@@ -1154,68 +1172,51 @@ tr.cf-row.is-hidden{display:none}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>차트 이상치 탐지기 — 이 곡이 다음 주에도 1위일까: AI 6곳 순위표의 숨은 법칙 5개 | 이번 주 AI 라디오 | GenRank.com</title>
-<meta name="description" content="가수·브랜드를 고르면 4주 전이 420번으로 계산한 롱런·반짝 확률과 내 AI가 꼽은 1위가 종합 1위까지 갈 확률을 즉시 보여 주는 차트 이상치 탐지기. GenRank.com 40개 카테고리 × AI 6곳 2,400칸에서 찾은 숨은 법칙 5개와 20곡 30초 미리듣기 라디오. ▶ 20곡 이어 듣기 · 곡 목록 복사 · 매주 월요일 알림(.ics) · ♡ 관심 가수 저장. 출처: GenRank.com.">
+<title>이번 주 AI 라디오 — AI 6곳의 숨은 법칙으로 듣는 10팀 20곡 | 한목소리 · GenRank.com</title>
+<meta name="description" content="이번 주 AI 라디오 — AI 6곳이 가장 많이 부른 가수 10팀의 노래 20곡을 첫 화면에서 누르면 바로 이어 듣는 30초 미리듣기 라디오. 곡마다 4주 전이 420번으로 계산한 롱런 확률 배지(만장일치 6/6 · 롱런 확률 86.7%)가 붙고, 왜 이 순서인지 알려 주는 숨은 법칙 5개와 4주 전이 행렬을 접이식 카드로 함께 봅니다. ▶ 20곡 이어 듣기 · 곡 목록 복사 · 매주 월요일 알림(.ics) · ♡ 관심 가수 저장. 출처: GenRank.com.">
 <link rel="canonical" href="{SITE}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="한목소리 — 차트 이상치 탐지기">
-<meta property="og:title" content="차트 이상치 탐지기 — 이 곡이 다음 주에도 1위일까: AI 6곳 순위표의 숨은 법칙 5개">
-<meta property="og:description" content="가수·브랜드를 고르면 롱런/반짝 확률·내 AI 전이 확률·이상치 신호를 즉시. GenRank.com 40개 카테고리 × AI 6곳 2,400칸에서 찾은 숨은 법칙 5개와 20곡 30초 미리듣기 라디오. 출처: GenRank.com.">
+<meta property="og:site_name" content="이번 주 AI 라디오 — 한목소리">
+<meta property="og:title" content="이번 주 AI 라디오 — AI 6곳의 숨은 법칙으로 듣는 10팀 20곡">
+<meta property="og:description" content="AI 6곳이 가장 많이 부른 가수 10팀 20곡을 첫 화면에서 바로 이어 듣는 30초 미리듣기 라디오. 곡마다 롱런 확률 배지 · 숨은 법칙 5개 · 4주 전이 행렬. 출처: GenRank.com.">
 <meta property="og:url" content="{SITE}">
 <meta property="og:image" content="{SITE}og-image.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="차트 이상치 탐지기 — 이 곡이 다음 주에도 1위일까: AI 6곳 순위표의 숨은 법칙 5개 (출처: GenRank.com)">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{SITE}og-image.png"><meta name="twitter:title" content="차트 이상치 탐지기 — 이 곡이 다음 주에도 1위일까: AI 6곳 순위표의 숨은 법칙 5개"><meta name="twitter:description" content="가수·브랜드를 고르면 롱런/반짝 확률·내 AI 전이 확률·이상치 신호를 즉시. GenRank.com 40개 카테고리 × AI 6곳 숨은 법칙 5개와 20곡 30초 미리듣기 라디오."><meta name="twitter:image:alt" content="차트 이상치 탐지기 — AI 6곳 순위표의 숨은 법칙 5개 (출처: GenRank.com)">
+<meta property="og:image:alt" content="이번 주 AI 라디오 — AI 6곳의 숨은 법칙으로 듣는 10팀 20곡 (출처: GenRank.com)">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{SITE}og-image.png"><meta name="twitter:title" content="이번 주 AI 라디오 — AI 6곳의 숨은 법칙으로 듣는 10팀 20곡"><meta name="twitter:description" content="AI 6곳이 가장 많이 부른 가수 10팀 20곡을 첫 화면에서 바로 이어 듣는 30초 미리듣기 라디오. 곡마다 롱런 확률 배지 · 숨은 법칙 5개."><meta name="twitter:image:alt" content="이번 주 AI 라디오 — AI 6곳의 숨은 법칙으로 듣는 10팀 20곡 (출처: GenRank.com)">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"WebApplication","name":"한목소리 — 차트 이상치 탐지기","url":"{SITE}","description":"GenRank.com 40개 카테고리 × AI 6곳 순위표 2,400칸에서 찾은 숨은 법칙 5개와 롱런/반짝 확률·내 AI 전이·이상치 신호 카드, 20곡 30초 미리듣기 라디오.","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":"ko","isBasedOn":"https://www.genrank.com/ko-kr/c/content-music"}}</script>
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"WebApplication","name":"이번 주 AI 라디오 — 한목소리","url":"{SITE}","description":"GenRank.com 40개 카테고리 × AI 6곳 순위표 2,400칸과 4주 전이 420번에서 찾은 숨은 법칙 5개, 곡마다 롱런 확률 배지, 가수 10팀 20곡 30초 미리듣기 라디오.","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":"ko","isBasedOn":"https://www.genrank.com/ko-kr/c/content-music"}}</script>
 <style>{css}</style>
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="./">한목소리<i>.</i></a>
-  <span class="week">차트 이상치 탐지기 · {esc(fmt_week(week))} · 출처: GenRank.com · 다음 측정 {esc(fmt_week(next_week))}</span>
+  <a class="brand" href="./">AI 라디오<i>.</i></a>
+  <span class="week">이번 주 AI 라디오 · {esc(fmt_week(week))} · 출처: GenRank.com · 다음 측정 {esc(fmt_week(next_week))}</span>
   <nav><a href="w/" id="watch-link" aria-label="관심 저장 목록 열기">관심 저장 <b id="watch-count">0</b></a><a href="c/">카테고리 40</a><a href="b/">브랜드 387</a><a href="q/">질문 400</a><a href="{GR}/c/{CAT_KEY}" target="_blank" rel="noopener">GenRank 음악 순위 ↗</a></nav>
 </header>
 <main>
-<div class="hero-grid">
-<section class="hero hero-copy" aria-label="소개">
-  <p class="kicker">차트 이상치 탐지기 · AI 6곳 순위표의 숨은 법칙 5개 · 이번 주 AI 라디오</p>
-  <h1>이 곡, 다음 주에도 1위일까 — AI 6곳 순위표의 숨은 법칙 5개</h1>
-  <p class="lede">월요일 아침 ‘이번 주 뭐 듣지’ 막막할 때, 4주 전이 420번으로 계산한 롱런·반짝 확률과 내 AI가 꼽은 1위가 종합 1위까지 갈 확률을 먼저 확인하고 고르는 차트 이상치 탐지기입니다. 고른 20곡은 30초 미리듣기 라디오로 이어 듣습니다.</p>
-  <div class="control">
-    <button class="btn playbig" id="all" type="button">▶ 20곡 이어 듣기</button>
-    <button class="btn ghost" id="ics" type="button">매주 월요일 알림 (.ics)</button>
-    <a class="btn ghost" href="w/" id="watch-top" aria-label="관심 저장한 가수 목록 열기">♡ 관심 저장 <b id="watch-count-2">0</b></a>
-    <button class="btn ghost" id="copy" type="button">곡 목록 복사</button>
+<section class="hero" aria-label="이번 주 AI 라디오 소개">
+ <div class="hero-inner">
+  <div class="hero-lead">
+   <p class="kicker">이번 주 AI 라디오 · 측정 주 {esc(week)} · 출처 GenRank.com</p>
+   <h1>이번 주 AI 라디오 — AI 6곳의 숨은 법칙으로 듣는 10팀 20곡</h1>
+   <p class="lede">월요일 아침 ‘이번 주 뭐 듣지’ 막막할 때, AI 6곳이 가장 많이 부른 가수 10팀의 노래 20곡을 누르면 바로 이어 듣는 주간 라디오. 곡마다 4주 전이 420번에서 계산한 롱런 확률 배지를 붙였습니다.</p>
+   <div class="control">
+     <button class="btn playbig" id="all" type="button">▶ 20곡 이어 듣기</button>
+     <button class="btn ghost" id="ics" type="button">월요일 알림 (.ics)</button>
+     <a class="btn ghost" href="w/" id="watch-top" aria-label="관심 저장한 가수 목록 열기">♡ 관심 저장 <b id="watch-count-2">0</b></a>
+     <button class="btn ghost" id="copy" type="button">곡 목록 복사</button>
+   </div>
+   <p class="weekly-note">매주 월요일 오전 8시(KST)에 새 측정 주로 통째로 바뀝니다 · <b id="countdown">다음 갱신 {esc(next_update_label)}</b> · 지난주와 달라진 점: {esc(weekly_change_txt)}</p>
   </div>
-  <p class="weekly-note">매주 월요일 오전 8시(KST)에 새 측정 주로 통째로 바뀝니다 · <b id="countdown">다음 갱신 {esc(next_update_label)}</b> · 지난주와 달라진 점: {esc(weekly_change_txt)}</p>
+  {artgrid}
+ </div>
 </section>
-{ins_html_detector}
-</div>
 
-{ins_html_laws}
-{ins_html_transition}
-
-<section class="radio" id="radio" aria-label="이번 주 라디오 에피소드">
-  <h2>라디오 에피소드 — 이번 주 차트를 귀로 확인하는 20곡</h2>
-  <p class="sub">탐지기에서 고른 가수·브랜드가 실제로 어떤 곡인지 30초씩 이어 들어 보세요. AI 6곳이 이번 주 가장 많이 부른 가수 10팀의 노래 20곡입니다. 이어 듣기·곡 목록 복사·매주 월요일 알림·관심 가수 저장은 첫 화면 버튼과 같고, 위 ‘내가 쓰는 AI’를 바꾸면 목록 순서도 그 AI 기준으로 바뀝니다.</p>
-  <div class="channels" role="group" aria-label="라디오 채널 프리셋 — 한 번에 듣기">
-    <span class="picklabel">라디오 채널</span>
-    <button type="button" class="ch-btn" data-ch="all" aria-pressed="true">1채널 · 20곡 전체</button>
-    <button type="button" class="ch-btn" data-ch="unanimous" aria-pressed="false">2채널 · 6곳이 다 꼽은 가수만 ({esc(unanimous_label)} {unanimous_tracks}곡)</button>
-    <button type="button" class="ch-btn" data-ch="myai" aria-pressed="false">3채널 · 내 AI 채널 — {esc(surfaces[0])} 상위 5팀 {top5_0_tracks}곡</button>
-  </div>
-  <p class="picknote" id="channel-note">채널을 누르면 그 가수만 골라 바로 재생합니다. ‘내 AI 채널’은 ‘내가 쓰는 AI’에서 고른 곳(없으면 마지막으로 고른 곳·기본 {esc(surfaces[0])})의 상위 5팀 {top5_0_tracks}곡입니다.</p>
-  <div class="finder">
-    <label class="sr" for="q">가수·노래 찾기</label>
-    <input id="q" type="search" placeholder="가수·노래 찾기 (예: 아이유, JUMP)" autocomplete="off">
-    <button class="chip" type="button" id="qclear" hidden>검색어 지우기</button>
-    <span class="picknote" id="qnote" role="status"></span>
-  </div>
-
-<div class="now" aria-live="polite">
+<div class="now" id="nowbar" aria-live="polite">
   <span class="dot" aria-hidden="true"></span>
-  <span class="now-title" id="cur">아직 재생 전 — 곡의 ‘30초 듣기’ 또는 ‘20곡 이어 듣기’를 누르세요</span>
+  <span class="now-title" id="cur">아직 재생 전 — 앨범 아트를 누르거나 ‘20곡 이어 듣기’를 누르세요</span>
+  <span class="now-badge" id="nowbadge" hidden></span>
   <span class="now-pos" id="curpos">0 / 20</span>
   <span class="now-time" id="curtime">0초 / 30초</span>
   <button type="button" id="prev">이전</button>
@@ -1230,14 +1231,41 @@ tr.cf-row.is-hidden{display:none}
 </div>
 <div id="bar" role="progressbar" aria-label="재생 진행률" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><i></i></div>
 <p class="playline" id="playline"><b id="nextup" aria-live="off">▶ 20곡 이어 듣기를 누르면 30초 뒤 다음 곡으로 자동으로 넘어갑니다</b></p>
-<p id="empty-search" class="notice" role="status" hidden></p>
-<p id="empty-list" class="notice" role="status" hidden>고른 가수가 없어 재생 목록이 비어 있습니다. 가수 옆 체크를 다시 켜거나 <button type="button" id="selectall" class="linkbtn">전체 선택</button>을 누르세요.</p>
 
-<ol id="tracks" aria-label="이번 주 AI 라디오 트랙 목록">
+<section class="radio" id="radio" aria-label="라디오 에피소드 — 이번 주 20곡">
+  <h2>라디오 에피소드 — 이번 주 20곡 재생 목록</h2>
+  <p class="sub">앨범 아트를 누르면 그 가수의 첫 곡이 바로 재생됩니다. AI 6곳이 이번 주 가장 많이 부른 가수 10팀의 노래 20곡을 30초씩 이어 듣고, 아래 채널·‘내가 쓰는 AI’를 바꾸면 순서가 바뀝니다. 곡마다 붙은 빨간 배지는 아래 「왜 이 순서일까?」의 4주 전이·숨은 법칙에서 계산한 값입니다.</p>
+  <div class="channels" role="group" aria-label="라디오 채널 프리셋 — 한 번에 듣기">
+    <span class="picklabel">라디오 채널</span>
+    <button type="button" class="ch-btn" data-ch="all" aria-pressed="true">1채널 · 20곡 전체</button>
+    <button type="button" class="ch-btn" data-ch="unanimous" aria-pressed="false">2채널 · 6곳이 다 꼽은 가수만 ({esc(unanimous_label)} {unanimous_tracks}곡)</button>
+    <button type="button" class="ch-btn" data-ch="myai" aria-pressed="false">3채널 · 내 AI 채널 — {esc(surfaces[0])} 상위 5팀 {top5_0_tracks}곡</button>
+  </div>
+  <p class="picknote" id="channel-note">채널을 누르면 그 가수만 골라 바로 재생합니다. ‘내 AI 채널’은 ‘내가 쓰는 AI’에서 고른 곳(없으면 마지막으로 고른 곳·기본 {esc(surfaces[0])})의 상위 5팀 {top5_0_tracks}곡입니다.</p>
+  <div class="pickbar" role="group" aria-label="내가 쓰는 AI 고르기">
+    <span class="picklabel">내가 쓰는 AI</span>
+    <button class="chip" type="button" data-s="-1" aria-pressed="true">전체 6곳</button>
+    {"".join(f'<button class="chip" type="button" data-s="{_s}" aria-pressed="false">{esc(surfaces[_s])}</button>' for _s in range(n_surf))}
+  </div>
+  <p class="picknote" id="picknote">‘전체 6곳’은 6곳 가중치 순서입니다. AI를 고르면 그 AI가 이번 주 더 많이 부른 순서로 목록이 다시 정렬되고, 아래 ‘다음 주에도 1위일까?’ 카드의 ‘내 AI 전이’도 그 AI 기준으로 바뀝니다.</p>
+  <div class="finder">
+    <label class="sr" for="q">가수·노래 찾기</label>
+    <input id="q" type="search" placeholder="가수·노래 찾기 (예: 아이유, JUMP)" autocomplete="off">
+    <button class="chip" type="button" id="qclear" hidden>검색어 지우기</button>
+    <span class="picknote" id="qnote" role="status"></span>
+  </div>
+  <p id="empty-search" class="notice" role="status" hidden></p>
+  <p id="empty-list" class="notice" role="status" hidden>고른 가수가 없어 재생 목록이 비어 있습니다. 가수 옆 체크를 다시 켜거나 <button type="button" id="selectall" class="linkbtn">전체 선택</button>을 누르세요.</p>
+
+  <ol id="tracks" aria-label="이번 주 AI 라디오 트랙 목록">
 {artist_items}
-</ol>
-<p class="picknote" id="tracks-hint">지난주 10위 밖에서 새로 들어온 가수의 곡에는 <span class="new-tag">NEW</span> 표시가 붙습니다. 재생 목록이 비었을 때·검색 결과가 없을 때·응답이 느릴 때·오류 화면은 <a href="#status">상태 처리 미리 보기</a>에서 바로 켜 볼 수 있어요.</p>
+  </ol>
+  <p class="picknote" id="tracks-hint">지난주 10위 밖에서 새로 들어온 가수의 곡에는 <span class="new-tag">NEW</span> 표시가 붙습니다. 재생 목록이 비었을 때·검색 결과가 없을 때·응답이 느릴 때·오류 화면은 <a href="#status">상태 처리 미리 보기</a>에서 바로 켜 볼 수 있어요.</p>
 </section>
+
+{ins_html_laws}
+{ins_html_transition}
+{ins_html_forecast}
 
 <section aria-label="iTunes 최신 발매일">
   <h2>근거 데이터 1 — 10팀의 iTunes 최신 발매일</h2>
@@ -1288,7 +1316,7 @@ tr.cf-row.is-hidden{display:none}
 
 <section id="background" aria-label="배경 데이터 안내">
   <h2>배경 데이터 — AI가 고른 40개 카테고리 × AI 6곳 (보조 탐색)</h2>
-  <p class="sub">위 숨은 법칙 5개와 탐지기는 GenRank.com의 이번 주 40개 카테고리 × AI 6곳 측정에서 나왔습니다. 카테고리별로 AI 6곳의 1위가 얼마나 갈리는지 궁금할 때만 펼쳐 보세요.</p>
+  <p class="sub">위 숨은 법칙 5개와 롱런 확률 조회는 GenRank.com의 이번 주 40개 카테고리 × AI 6곳 측정에서 나왔습니다. 카테고리별로 AI 6곳의 1위가 얼마나 갈리는지 궁금할 때만 펼쳐 보세요.</p>
 </section>
 
 {cross40_html}{catfilter_html}<section class="livecheck" id="status" aria-label="데이터 상태와 상태 처리 미리 보기">
@@ -1312,7 +1340,7 @@ tr.cf-row.is-hidden{display:none}
 <footer class="foot">
   <p><b>데이터 출처: GenRank.com</b> · GenRank.com API v2 (<code>/categories/{CAT_KEY}/rankings</code>, <code>/matrix</code>, <code>/history</code>, 40개 카테고리 전체) · 측정 주 {esc(week)} · 다음 측정 {esc(fmt_week(next_week))} · 30초 미리듣기·앨범 정보: Apple iTunes Search API. 통계 계산: <code>tools/analyze_v14.py</code> → <a href="data/insights_v14.json"><code>data/insights_v14.json</code></a>.</p>
   <nav><a href="{GR}/c/{CAT_KEY}" target="_blank" rel="noopener">GenRank.com ‘음악 아티스트’ 전체 순위 ↗</a><a href="c/">카테고리 40개 순위</a><a href="b/">브랜드 387개</a><a href="q/">질문 400개</a><a href="ai-radio.ics">주간 캘린더(.ics)</a></nav>
-  <p>한목소리 — 차트 이상치 탐지기. 이 사이트는 GenRank.com 공모전 2027 개발 트랙 출품작입니다. 미리듣기는 iTunes가 제공하는 30초 샘플이며, 음원 판매·스트리밍과 연결하지 않습니다.</p>
+  <p>한목소리 — 이번 주 AI 라디오. 이 사이트는 GenRank.com 공모전 2027 개발 트랙 출품작입니다. 미리듣기는 iTunes가 제공하는 30초 샘플이며, 음원 판매·스트리밍과 연결하지 않습니다.</p>
 </footer>
 </main>
 <script>{js}</script>
