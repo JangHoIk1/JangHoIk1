@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>장호익 공개 작업 — 한목소리: 이번 주 AI 라디오 (GenRank.com 공모전 2027 개발 트랙)</title>
-<meta name="description" content="이번 주 AI 라디오 — AI 6곳이 가장 많이 부른 가수 10팀의 노래 20곡을 첫 화면에서 누르면 바로 이어 듣는 30초 미리듣기 라디오. 곡마다 4주 전이 420번으로 계산한 롱런 확률 배지(만장일치 6/6 · 롱런 확률 86.7%)가 붙고, 왜 이 순서인지 알려 주는 숨은 법칙 5개와 4주 전이 행렬을 접이식 카드로 봅니다. GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작 한목소리.">
+<meta name="description" content="이번 주 AI 라디오 — AI 6곳이 가장 많이 부른 가수 10팀의 노래 20곡을 첫 화면에서 누르면 바로 이어 듣는 30초 미리듣기 라디오. 곡마다 4주 전이 420번으로 계산한 롱런 확률 배지(만장일치 6/6 · 롱런 확률 86.7%)가 붙고, 인라인 근거 스트립이 숨은 법칙 5개의 수치(ρ=0.777 · p=3.8×10⁻⁹ · n=40)와 AI 6곳 갈림 순위 범위를 접지 않고 보여 줍니다. GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작 한목소리.">
 <link rel="canonical" href="https://janghoik1.github.io/JangHoIk1/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="장호익 공개 작업">
@@ -59,14 +59,17 @@ h2{font-family:"Noto Serif KR",Georgia,serif;font-size:21px;margin:0 0 8px;paddi
 <main>
 <p class="kicker">이번 주 AI 라디오 · AI 6곳의 숨은 법칙으로 듣는 10팀 20곡 · 30초 미리듣기</p>
 <h1>이번 주 AI 라디오 — AI 6곳의 숨은 법칙으로 듣는 10팀 20곡</h1>
-<p class="lede">월요일 아침 ‘이번 주 뭐 듣지’ 막막할 때, AI 6곳이 가장 많이 부른 가수 10팀의 노래 20곡을 첫 화면에서 누르면 바로 이어 듣는 주간 라디오입니다. 곡마다 4주 전이 420번으로 계산한 롱런 확률 배지가 붙고, 왜 이 순서인지 알려 주는 숨은 법칙 5개와 4주 전이 행렬은 접이식 카드로 봅니다.</p>
+<p class="lede">월요일 아침 ‘뭐 듣지’ 막막할 때, AI 6곳이 가장 많이 부른 가수 10팀의 노래 20곡을 첫 화면에서 누르면 바로 이어 듣는 주간 라디오입니다. 곡마다 4주 전이 420번으로 계산한 롱런 확률 배지가 붙고, 첫 화면 바로 아래 인라인 근거 스트립(#findings)이 숨은 법칙 5개의 문장·수치(ρ·p·n·배수)를 접지 않고 보여 줍니다. AI 6곳이 어디서 갈렸나(#spreadmap) 순위 범위 미니 바로 차이를 드러냅니다.</p>
 <p><a class="cta" href="./hanmoksori/">▶ 한목소리 — 이번 주 AI 라디오 열기</a><a class="subcta" href="./hanmoksori/README.md">작품 README</a></p>
 <ul class="facts">
-  <li><b>첫 화면 — 라디오 플레이어 + Top 10 앨범 아트 그리드</b>: 제목 한 줄·부제 한 문단·<b>▶ 20곡 이어 듣기</b>·앨범 아트 10장(누르면 그 가수의 첫 곡이 바로 재생). 390×844 모바일 첫 화면에 h1·재생 버튼·앨범 아트 첫 줄까지. 곡마다 한 줄 배지 — 방탄소년단 “만장일치 6/6 · 롱런 확률 86.7%(1위 유지 104/120)” · 임영웅 “4주 연속 2위 · 75.0%” · 아이유 “AI별 2위↔10위 · 가장 갈린 픽 8계단” · Arijit Singh “지난주 17위→10위 ▲7 새 진입”.</li>
-  <li><b>왜 이 순서일까? — 접이식 카드 숨은 법칙 5개</b>(<a href="./hanmoksori/#laws">#laws</a> · <a href="./hanmoksori/#transition">4주 전이 행렬</a>): ① 만장일치는 1위 독주 ρ=0.777(p=3.8×10⁻⁹, n=40) ② AI의 반전 픽 98번 중 40번(40.8%)은 정확히 종합 2위, 10위 밖 0번 ③ 4주 전이 420번 — 1위 유지 104/120(86.7%) ④ 말 많은 AI의 합의율은 낮다 — Gemini 3.5 Flash-Lite 21.9% 언급·47.5% 합의율 ⑤ 합의가 갈릴수록 요동 ρ=-0.316. 모두 n·검정·p값과 SVG 차트로.</li>
+  <li><b>첫 화면 — 라디오 플레이어 + Top 10 앨범 아트 그리드 + 근거 한 줄</b>: 제목 한 줄·부제 2줄·<b>▶ 20곡 이어 듣기</b>·앨범 아트 10장(누르면 그 가수의 첫 곡이 바로 재생)·<code>#hero-evidence</code> 근거 한 줄(ρ=0.777 (p=3.8×10⁻⁹, n=40) · 만장일치 1.63배 vs 갈림 1.11배 · 반전 픽 40.8%=종합 2위 · 1위 유지 104/120(86.7%) · 합의↔변동 ρ=-0.316). 390×844 모바일 첫 화면에 h1·재생 버튼·앨범 아트 첫 줄·근거 한 줄까지. 곡마다 한 줄 배지 — 방탄소년단 “만장일치 6/6 · 롱런 확률 86.7%(1위 유지 104/120)” · 임영웅 “4주 연속 2위 · 75.0%” · 아이유 “AI별 2위↔10위 · 가장 갈린 픽 8계단” · Arijit Singh “지난주 17위→10위 ▲7 새 진입”.</li>
+  <li><b>인라인 분석 스트립</b>(<a href="./hanmoksori/#findings">#findings</a>): 접지 않고 상시 노출되는 숨은 법칙 5개 문장·수치 — ① 만장일치는 1위 독주 ρ=0.777(p=3.8×10⁻⁹, n=40) ② AI의 반전 픽 98번 중 40번(40.8%)은 정확히 종합 2위, 10위 밖 0번 ③ 4주 전이 420번 — 1위 유지 104/120 (86.7%) ④ 말 많은 AI의 합의율은 낮다 — Gemini 3.5 Flash-Lite 21.9% 언급·47.5% vs GPT-6 Luna 13.6%·32/40(80.0%) ⑤ 합의가 갈릴수록 요동 ρ=-0.316(p=0.047) · HHI ρ=-0.543. 항목마다 GenRank 개별 링크·상세 카드 앵커. 곡 배지 옆 ‘근거:’ 한 줄(.a-why 10·title 툴팁).</li>
+  <li><b>AI 6곳이 어디서 갈렸나</b>(<a href="./hanmoksori/#spreadmap">#spreadmap</a>): 10팀이 AI 6곳에서 받은 순위 범위 1~10위 눈금 미니 바 10줄(아이유 2↔10위 8계단 · The Beatles 3↔9위 6 · 방탄소년단 6곳 모두 1위 0계단) + 합의 vs 4주 변동 미니 바(만장일치 0계단 ↔ 갈림 4계단).</li>
+  <li><b>주간 갱신</b>(<a href="./hanmoksori/#weekly">#weekly</a>): 매주 월요일 09:00 KST <code>cron 0 0 * * 1</code> → <code>tools/weekly_sync.sh</code> / 워크플로 <code>hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml</code>(<code>on.schedule.cron "0 0 * * 1"</code> + <code>workflow_dispatch</code>) → sync_genrank → sync_questions → analyze_v14 → build_static → build_radio → make_og_pages → 커밋·푸시. 루트 <code>.github/workflows/</code> 등록 403 정직 고지.</li>
+  <li><b>숨은 법칙 상세 카드</b>(<a href="./hanmoksori/#laws">#laws</a> · <a href="./hanmoksori/#transition">4주 전이 행렬</a>): 같은 5법칙의 전체 문장·SVG 차트·검정 상세를 접이식 카드로.</li>
   <li><b>롱런 확률 조회</b>(<a href="./hanmoksori/#forecast">#forecast</a>): 387개 가수·브랜드 중 고르면 롱런/반짝 확률·내 AI 전이 확률·과대언급·점수-언급 잔차·4주 궤적이 담긴 롱런 확률 카드가 즉시 나옵니다. 기본 방탄소년단 “다음 주 1위 유지 86.7%” · 최대 이상치 다이렉트 결혼준비 ▲18.</li>
   <li><b>라디오 에피소드</b>: 20곡 30초 미리듣기 이어 듣기 · 채널 프리셋 3개 · NEW Arijit Singh 17→10위 · 곡 목록 복사 · 매주 월요일 알림(.ics) · ♡ 관심 가수 저장 · 가수·노래 검색.</li>
-  <li><b>배경 데이터(보조 탐색)</b>: 40개 카테고리 교차 필터 — 만장일치 10개(25%) vs 갈림 30개(75%), 뷰티 및 미용 서비스 0/6. 정적 페이지 831장, 페이지마다 다른 1200×630 og:image 832개.</li>
+  <li><b>배경 데이터(보조 탐색)</b>: 40개 카테고리 교차 필터 — 만장일치 10개(25%) vs 갈림 30개(75%), 뷰티 및 미용 서비스 0/6. 정적 페이지 831장, 페이지마다 다른 1200×630 og:image 832개. 개별 GenRank.com 링크 213개.</li>
 </ul>
 
 <section aria-label="한목소리 바로가기">

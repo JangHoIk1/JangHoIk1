@@ -73,18 +73,23 @@ def music_badges(ins: dict, artists: list[dict]) -> dict[str, dict]:
     return out
 
 
-def artgrid_html(artists: list[dict], badges: dict[str, dict]) -> str:
-    """이번 주 Top 10 앨범 아트 그리드 — 카드를 누르면 그 가수의 첫 곡이 바로 재생된다."""
+def artgrid_html(artists: list[dict], badges: dict[str, dict], evidence: dict[str, str] | None = None) -> str:
+    """이번 주 Top 10 앨범 아트 그리드 — 카드를 누르면 그 가수의 첫 곡이 바로 재생된다.
+
+    16차: 카드에 근거 한 줄(title 툴팁·data-why)을 붙인다.
+    """
     cards = []
     for a in artists:
         b = badges.get(a["slug"]) or {"tag": "", "stat": "", "full": ""}
+        ev = (evidence or {}).get(a["slug"], "")
         t = (a.get("tracks") or [{}])[0]
         art = a.get("artwork_200") or ""
         img = (f'<img src="{esc(art)}" alt="" width="200" height="200" loading="lazy" decoding="async">'
                if art else "")
         cards.append(
             f'<button type="button" class="artcard" data-artist="{esc(a["name"])}" data-rank="{a["rank"]}" '
-            f'aria-pressed="false" aria-label="{esc(a["name"])} — {esc(t.get("trackName", ""))} 30초 듣기. {esc(b["full"])}">'
+            f'data-why="{esc(ev)}" title="{esc(ev)}" '
+            f'aria-pressed="false" aria-label="{esc(a["name"])} — {esc(t.get("trackName", ""))} 30초 듣기. {esc(b["full"])}. {esc(ev)}">'
             f'<span class="artcover">{img}<span class="artrank" aria-hidden="true">{a["rank"]}</span>'
             f'<span class="artplay" aria-hidden="true">▶</span></span>'
             f'<span class="artname">{esc(a["name"])}</span>'
@@ -218,7 +223,7 @@ def laws_details(ins: dict, week: str) -> str:
     return f'''<section id="laws" aria-label="왜 이 순서일까 — AI 6곳이 들려준 숨은 법칙 5개">
   <p class="section-kicker">왜 이 순서일까?</p>
   <h2>AI 6곳이 들려준 숨은 법칙 5개</h2>
-  <p class="sub">라디오의 순서와 곡 배지가 어디서 나왔는지 궁금할 때 카드를 펼쳐 보세요. GenRank.com API v2 응답 캐시 <a href="data/latest.json"><code>data/latest.json</code></a>의 40개 카테고리 × AI 6곳 순위·언급 2,400칸과 4주 흐름 {l3["transitions"]}전이를 <code>tools/analyze_v14.py</code>가 계산해 <a href="data/insights_v14.json"><code>data/insights_v14.json</code></a>에 저장한 값입니다. 측정 주 {esc(week)} · 모든 수치는 n·검정 통계량·p값과 함께 적었고, 같은 주 데이터로 다시 계산하면 그대로 나옵니다.</p>
+  <p class="sub">수치 요약은 위 <a href="#findings">인라인 근거 스트립</a>에 접지 않고 항상 펼쳐져 있고, 여기에는 같은 법칙 5개의 전체 문장·SVG 차트·검정 상세가 들어 있습니다. 라디오의 순서와 곡 배지가 어디서 나왔는지 궁금할 때 카드를 펼쳐 보세요. GenRank.com API v2 응답 캐시 <a href="data/latest.json"><code>data/latest.json</code></a>의 40개 카테고리 × AI 6곳 순위·언급 2,400칸과 4주 흐름 {l3["transitions"]}전이를 <code>tools/analyze_v14.py</code>가 계산해 <a href="data/insights_v14.json"><code>data/insights_v14.json</code></a>에 저장한 값입니다. 측정 주 {esc(week)} · 모든 수치는 n·검정 통계량·p값과 함께 적었고, 같은 주 데이터로 다시 계산하면 그대로 나옵니다.</p>
   <div class="lawcards">
 {cards}
   </div>

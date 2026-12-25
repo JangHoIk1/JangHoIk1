@@ -102,7 +102,7 @@ h1 em{{font-style:normal;color:#a23c21}}
   <div class="top"><span class="logo">한목소리</span><span class="logo-sub">이번 주 AI 라디오 · GENRANK.COM 2027</span></div>
   <p class="kick">GENRANK.COM API V2 · {esc(fmt_week(meta.get("week_start")))} ({esc(meta.get("week_start"))}) · {total}개 카테고리 × AI 6곳 · 2,400칸</p>
   <h1>이번 주 AI 라디오 —<br><em>AI 6곳의 숨은 법칙</em>으로 듣는 10팀 20곡</h1>
-  <p class="sub">AI 6곳이 가장 많이 부른 가수 10팀의 노래 20곡을 첫 화면에서 누르면 바로 이어 듣는 30초 미리듣기 라디오. 곡마다 4주 전이 420번에서 계산한 롱런 확률 배지가 붙습니다.</p>
+  <p class="sub">AI 6곳이 가장 많이 부른 가수 10팀의 노래 20곡을 첫 화면에서 누르면 바로 이어 듣는 30초 미리듣기 라디오. 첫 화면 바로 아래 인라인 근거 스트립이 숨은 법칙 5개의 수치(ρ·p·n·배수)와 AI 6곳 갈린 순위 범위를 접지 않고 보여 줍니다.</p>
   <div class="rows">{"".join(rows)}</div>
   <div class="foot"><span><b>데이터 출처: GenRank.com</b> · 측정 주 {esc(meta.get("week_start"))}</span><span class="url">janghoik1.github.io/JangHoIk1/hanmoksori/</span></div>
 </div></body></html>"""

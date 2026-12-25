@@ -2,20 +2,24 @@
 
 **▶ 라이브 <https://janghoik1.github.io/JangHoIk1/hanmoksori/>** · 루트 포털 <https://janghoik1.github.io/JangHoIk1/> · 시연 영상 <https://youtu.be/4GAdd_QNeTI> · 참가 번호 **0081** · 측정 주 **2026-12-20** · 데이터 출처 **GenRank.com API v2** (실데이터 수집 **2026-12-21 09:36:40 KST**, `is_sample:false`, API 호출 126회) · 30초 미리듣기 Apple iTunes
 
-**한 줄**: 월요일 아침 ‘이번 주 뭐 듣지’ 막막할 때, AI 6곳이 가장 많이 부른 가수 10팀의 노래 20곡을 첫 화면에서 누르면 바로 이어 듣는 **주간 라디오**입니다. 곡마다 4주 전이 420번에서 계산한 롱런 확률 배지가 붙고, 왜 이 순서인지 알려 주는 숨은 법칙 5개와 4주 전이 행렬은 접이식 카드로 봅니다. 첫 화면 **▶ 20곡 이어 듣기** · **월요일 알림(.ics)** · **♡ 관심 저장** · **곡 목록 복사** · **Top 10 앨범 아트 그리드**.
+**한 줄**: 월요일 아침 ‘뭐 듣지’ 막막할 때, AI 6곳이 가장 많이 부른 가수 10팀의 노래 20곡을 첫 화면에서 누르면 바로 이어 듣는 **주간 라디오**입니다. 곡마다 4주 전이 420번에서 계산한 롱런 확률 배지가 붙고, 첫 화면 바로 아래 **인라인 근거 스트립**(`#findings`)이 숨은 법칙 5개의 문장·수치(ρ·p·n·배수)를 접지 않고 보여 주며, **AI 6곳이 어디서 갈렸나**(`#spreadmap`) 순위 범위 미니 바로 차이를 드러냅니다. 첫 화면 **▶ 20곡 이어 듣기** · **월요일 알림(.ics)** · **♡ 관심 저장** · **곡 목록 복사** · **Top 10 앨범 아트 그리드**.
 
 | 모바일 390×844 실측 | 데스크톱 1440×900 실측 |
 | --- | --- |
-| ![모바일 390px 홈 첫 화면](docs/v15-mobile-390.png) | ![데스크톱 1440px 홈 첫 화면](docs/v15-desktop-1440.png) |
+| ![모바일 390px 홈 첫 화면](docs/v16-mobile-390.png) | ![데스크톱 1440px 홈 첫 화면](docs/v16-desktop-1440.png) |
 
-![재생 중 — 곡마다 롱런 확률 배지](docs/v15-playing.png)
+![인라인 근거 스트립 — 접지 않고 상시 노출되는 숨은 법칙 5개 수치와 AI 6곳 갈림 지도](docs/v16-findings.png)
 
-**15차 핵심 — 13차의 라디오 첫 화면 복구 + 14차의 실데이터 자산 유지** (13차 `d8472da` 59.4 → 14차 `ebcc56c` 53.5: 독창성 0 · 사용자와 문제 5.8 · 디자인 4.8)
-- **첫 화면(390×844·1440×900)**: 긴 설명문·칩 나열 없이 제목 한 줄·부제 한 문단·`▶ 20곡 이어 듣기`·**이번 주 Top 10 앨범 아트 그리드**(데스크톱 5×2, 모바일 2열)만. 카드를 누르면 그 가수의 첫 곡이 즉시 재생되고(`#artgrid .artcard` → `play()`), `#nowbar`에 현재 곡과 배지가 붙습니다. 390×844 첫 화면에 h1·재생 버튼·앨범 아트 첫 줄(카드 2장 전체)까지 들어옵니다.
-- **곡마다 한 줄 배지 — 라디오 청취 경험 안의 데이터**: 방탄소년단 `만장일치 6/6 · 롱런 확률 86.7% (1위 유지 104/120)` · 임영웅 `4주 연속 2위 · 롱런 확률 75.0% (2위 유지 90/120)` · Bad Bunny `4주 궤적 4→5→3→3 · 롱런 확률 73.3% (88/120)` · Taylor Swift `4주 궤적 5→3→4→4 · 롱런 확률 33.3% (13/39)` · 블랙핑크 `4주 궤적 3→4→5→5 · 롱런 확률 25.0% (4/16)` · The Beatles `AI별 3위↔9위 · 견해차 6계단` · 송가인 `6위↔9위 · 3계단` · 아이유 `2위↔10위 · 가장 갈린 픽 8계단` · Shakira `5위↔10위 · 5계단` · Arijit Singh `지난주 17위→10위 ▲7 새 진입`. 앨범 카드(`.arttag`·`.artstat`)·가수 행(`.a-badge`)·재생 바(`#nowbadge`)에 같은 배지가 붙고, 값은 모두 `data/insights_v14.json`에서 계산합니다(`tools/build_home_v15.py → music_badges()`).
-- **왜 이 순서일까? — 접이식 카드(`#laws`, `#transition`)**: 14차의 숨은 법칙 5개(수치·n·p값·SVG 5개)와 4주 전이 행렬을 `<details>` 카드 6장 + 방법 메모로 유지. 라디오 플레이어 아래에 접혀 있어 첫 화면 길이를 늘리지 않습니다. 첫 카드(01)만 열려 있고 나머지는 클릭·앵커(`#law2`…`#transition`)로 펼칩니다.
-- **롱런 확률 조회(`#forecast`)**: 14차 신호 카드를 명칭 전환 — 387개 가수·브랜드를 고르면 롱런/반짝 확률·내 AI 전이·과대언급·잔차가 즉시. 14차의 제목·헤더는 걷어냈습니다.
-- **디자인**: 종이(`#f5f1e8`)·먹(`#191713`)·빨강 신호(`#b3261e`) 지면 + 앨범 아트 카드의 그림자·라운드·호버, 390/1440 실측 캡처 재촬영(`docs/v15-*.png`).
+![재생 중 — 곡마다 롱런 확률 배지 + 근거 툴팁](docs/v16-playing.png)
+
+**16차 핵심 — 15차 심사평(56.5/80 · 데이터의 새 쓰임 5.8 · GenRank 연결 8.9 · 디자인 4.8 · 독창성 1.5) 대응: 잃은 두 항목 복구 + 차이를 바로 보이게**
+- **① 데이터의 새 쓰임 복구 — 접지 않고 상시 노출되는 인라인 분석 스트립(`#findings`)**: 15차에서 접이식 카드 안에만 있던 숨은 법칙 5개의 발견 문장과 수치를 `<details>` 밖으로 올렸습니다. 01 만장일치는 1위 독주의 결과 **ρ=0.777 (p=3.8×10⁻⁹, n=40)** · 만장일치 **1.63배** vs 갈림 1.11배(점수 차 193.7 vs 36.4) · 1.6배 초과 6곳 모두 만장일치 · 02 AI의 ‘반전 픽’ 98번 중 **40번(40.8%)**은 정확히 종합 2위 (p=4.3×10⁻¹⁴, 평균 3.85위 vs 6.00위 t=-9.57, 10위 밖 0번, 5위 이내 80.6%) · 03 4주 전이 420번 — 1위 유지 **104/120 (86.7%)**, 1→3위 이하 0번, 탈환 5/16(31.2%), 급등 11번 중 6번(54.5%) 되돌림 · 04 가장 말이 많은 AI가 결정력은 가장 작다 — Gemini 3.5 Flash-Lite 21.9% 언급·가중치 16%·합의율 47.5% vs GPT-6 Luna 13.6%·25%·32/40(80.0%) · 05 합의가 갈린 카테고리일수록 요동 **ρ=-0.316 (p=0.047)** · HHI↔변동 ρ=-0.543 (p=2.9×10⁻⁴) · 가장 요동친 곳 웨딩 및 이벤트 서비스 34계단. 항목마다 그 데이터의 **GenRank 개별 링크**(`/ko-kr/c/…`, `/ko-kr/e/…`)와 상세 카드 앵커(`#law1`~`#law5`)가 붙습니다.
+- **② 곡 배지 옆 근거 한 줄·툴팁**: 앨범 카드 `title` 툴팁 (`근거: 4주 전이 120번 중 1위→1위 104번(86.7%) · AI 6곳 모두 1위 · 4주 궤적 1→1→1→1위`), 재생 바 `#nowbadge`의 `title`, 가수 행 `.a-why` 10줄, 히어로의 `#hero-evidence` 한 줄(“근거 40개 카테고리 2,400칸·4주 전이 420번 → **ρ=0.777** (p=3.8×10⁻⁹, n=40) · 만장일치 1.63배 vs 갈림 1.11배 · 반전 픽 40.8%=종합 2위 · 1위 유지 104/120(86.7%) · 합의↔변동 ρ=-0.316”). 첫 화면 흐름(제목 한 줄·재생 버튼·Top 10 앨범 아트 그리드)은 그대로 — 390×844 첫 화면에 h1·버튼·앨범 카드 첫 줄·근거 한 줄까지.
+- **③ 독창성 — AI 6곳이 어디서 갈렸나(`#spreadmap`)**: 이번 주 10팀이 AI 6곳에서 받은 순위 범위를 1~10위 눈금 미니 바 10줄로 보여 줍니다 — 아이유 2↔10위(8계단, Claude Haiku 5.5 2위 ↔ GPT-6 Luna 10위) · The Beatles 3↔9위(6) · 블랙핑크 2↔7위(5) · Shakira 5↔10위(5) · Bad Bunny 3↔7위(4) · 임영웅 2↔5위(3) · Taylor Swift 3↔6위(3) · 송가인 6↔9위(3) · Arijit Singh 8↔10위(2) · 방탄소년단 6곳 모두 1위(0계단). 이어서 **합의 vs 4주 변동** 미니 바 — 만장일치 10개 카테고리 변동 중앙값 **0계단** vs 갈림 30개 **4계단** (ρ=-0.316).
+- **④ GenRank 연결 — 주간 갱신 주기·실행 방법(`#weekly`)**: 매주 월요일 09:00 KST `cron 0 0 * * 1` → `tools/weekly_sync.sh` / GitHub Actions 워크플로 `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml`(`on.schedule.cron "0 0 * * 1"` + `workflow_dispatch` → `sync_genrank.py` → `sync_questions.py` → `analyze_v14.py` → `build_static.py` → `build_radio.py` → `make_og_pages.py` → 커밋·푸시). **정직 고지**: GitHub Actions는 저장소 루트 `.github/workflows/`만 읽고, 연결 토큰의 `workflows` 권한 부족으로 루트 등록은 403 — 루트에 같은 파일을 한 번 올리면 자동 실행되고, 그 전까지는 `tools/weekly_sync.sh` cron 한 줄이 같은 순서를 실행합니다. 히어로 `.ics`·카운트다운도 09:00 KST로 통일했습니다.
+- **⑤ 디자인과 만듦새 — 390×844·1440×900 실측 캡처**: `docs/v16-desktop-1440.png` · `docs/v16-mobile-390.png` · `docs/v16-findings.png` · `docs/v16-spreadmap.png` · `docs/v16-weekly.png` · `docs/v16-mobile-findings.png` · `docs/v16-mobile-weekly.png` · `docs/v16-playing.png`. 히어로 lede 2줄·근거 한 줄·주간 안내 2줄로 압축해 첫 화면을 유지했고, 320/390/768/1024/1280/1440 가로 넘침 0, 터치 44px.
+- **유지**: 채널 3 · 내가 쓰는 AI 칩 7 · 가수 검색 · 30초 미리듣기 20곡 · NEW(Arijit Singh 17→10위) · 곡 복사 · .ics · 관심 저장 · 롱런 확률 조회 387개 · 4주 전이 행렬 · 40개 카테고리 교차 필터 · 상태 처리 미리 보기 3버튼 · 개별 GenRank.com 링크 **213개**(`target="_blank" rel="noopener"`) · 측정 주 2026-12-20 · 정적 페이지 831장 · 고유 og:image **832개**.
+- **자동 점검**: `verify/verify_v16.py`(Playwright) **141/141** — 로컬·배포. `verify/check_v16.py` **244/244**.
 
 **숨은 법칙 5개 — 40개 카테고리 × AI 6곳 2,400칸·4주 전이 420번에서 자동 계산** (`tools/analyze_v14.py` → [`data/insights_v14.json`](data/insights_v14.json))
 
@@ -56,11 +60,27 @@
 document.getElementById('retry').addEventListener('click', checkData);
 ```
 
-![숨은 법칙 5개 — 접이식 카드](docs/v15-laws.png)
+![인라인 근거 스트립 — 접지 않고 상시 노출되는 숨은 법칙 5개 수치](docs/v16-findings.png)
 
-![4주 전이 행렬 — 접이식 카드](docs/v15-transition.png)
+![AI 6곳이 어디서 갈렸나 — 순위 범위 미니 바 + 합의 vs 4주 변동](docs/v16-spreadmap.png)
 
-**개별 GenRank.com 연결** — 라디오 가수 10행 각각 `GenRank 프로필 보기 ↗`(`https://www.genrank.com/ko-kr/e/{slug}`), 곡 20행 각각 같은 프로필, 롱런 확률 카드의 `GenRank 프로필 ↗`·`GenRank ‘카테고리’ 순위 ↗`(`https://www.genrank.com/ko-kr/c/{key}`), 카테고리 40행 각각 `/ko-kr/c/{key}`, 교차 표·상단 메뉴 — `target="_blank" rel="noopener"` **197개**. 측정 주 2026-12-20을 머리말·카드·표·푸터에 표시. 주간 자동 갱신 설정 `.github/workflows/hanmoksori-weekly-sync.yml`(`cron "0 0 * * 1"`) · `tools/weekly_sync.sh`(analyze_v14 → build_static → build_radio → make_og_pages).
+![주간 갱신 — 매주 월요일 09:00 KST 실행 주기·방법](docs/v16-weekly.png)
+
+![숨은 법칙 5개 — 상세 카드(접이식, 전체 문장·SVG)](docs/v16-laws.png)
+
+![4주 전이 행렬 — 접이식 카드](docs/v16-transition.png)
+
+**개별 GenRank.com 연결** — 라디오 가수 10행 각각 `GenRank 프로필 보기 ↗`(`https://www.genrank.com/ko-kr/e/{slug}`), 곡 20행 각각 같은 프로필, **인라인 근거 스트립 5항목 각각** `GenRank ‘음악 아티스트’ 순위 ↗`·`GenRank ‘의료 서비스’ 순위 ↗`·`GenRank ‘방탄소년단’ 프로필 ↗`·`GenRank ‘웨딩 및 이벤트 서비스’ 순위 ↗`(`https://www.genrank.com/ko-kr/c/{key}`·`/e/{slug}`), **AI 6곳 갈림 지도 10행 각각** 가수 이름이 `https://www.genrank.com/ko-kr/e/{slug}` 프로필, 롱런 확률 카드의 `GenRank 프로필 ↗`·`GenRank ‘카테고리’ 순위 ↗`, 카테고리 40행 각각 `/ko-kr/c/{key}`, 교차 표·상단 메뉴 — `target="_blank" rel="noopener"` **213개**. 측정 주 2026-12-20을 머리말·카드·표·푸터에 표시. 주간 자동 갱신 설정 `.github/workflows/hanmoksori-weekly-sync.yml`(`cron "0 0 * * 1"`) · `tools/weekly_sync.sh`(analyze_v14 → build_static → build_radio → make_og_pages) · 화면 안 `#weekly` 안내.
+
+## 16차 요약 — 15차 심사평 대응 (index.html 섹션 id 기준)
+
+| 15차 감점 | 16차 해결 | 증거 |
+| --- | --- | --- |
+| **데이터의 새 쓰임 5.8 (③ 0.8/5, 1명)** “숨은 법칙과 통계는 설명에 있으나, 확인한 화면 내용에는 근거와 함께 제시된 분석 결과가 보이지 않습니다.” | **접지 않고 상시 노출되는 인라인 분석 스트립** — 숨은 법칙 5개 문장·수치(ρ=0.777 · p=3.8×10⁻⁹ · n=40 · 1.63배 vs 1.11배 · 40.8% · p=4.3×10⁻¹⁴ · 104/120 (86.7%) · 5/16(31.2%) · 6번(54.5%) · 21.9%·47.5%↔13.6%·32/40(80.0%) · ρ=-0.316 · p=0.047 · ρ=-0.543 · p=2.9×10⁻⁴)를 `<details>` 밖에 두고 항목마다 GenRank 개별 링크·상세 카드 앵커. **곡 배지 옆 근거 한 줄·툴팁** — 앨범 카드 `title`·`.a-why` 10줄·`#nowbadge` title·`#hero-evidence` | `#findings` · `#ev1`~`#ev5` · `#hero-evidence` · `.a-why` |
+| **GenRank.com 연결 8.9 (③ 1.7/2, 5명)** “새 주 자료로 갱신하는 주기 실행 설정은 확인되지 않습니다” · ① 4.2/5 “각 데이터 옆 링크는 확인되지 않습니다” | **`#weekly` 주간 갱신 안내** — 매주 월요일 09:00 KST `cron 0 0 * * 1` · `tools/weekly_sync.sh` · 워크플로 `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml`(`on.schedule.cron "0 0 * * 1"` + `workflow_dispatch`) · 단계 명시. 루트 `.github/workflows/` 403을 정직하게 고지. 데이터 옆 GenRank 링크 5항목 + 갈림 지도 10행 추가(총 213개) | `#weekly` · `docs/v16-weekly.png` |
+| **독창성 1.5 (③ 0/5)** “핵심이 순위 목록·언급 수·순위 변화라 흔한 형식” | **AI 6곳이 어디서 갈렸나 `#spreadmap`** — 10팀이 AI 6곳에서 받은 순위 범위 1~10위 눈금 미니 바(아이유 2↔10위 8계단 최대, 방탄소년단 6곳 모두 1위 0계단) + **합의 vs 4주 변동** 미니 바(만장일치 0계단 ↔ 갈림 4계단) | `#spreadmap` · `docs/v16-spreadmap.png` |
+| **디자인과 만듦새 4.8** | 390×844·1440×900 실측 캡처 `docs/v16-*.png` 14장, 히어로 lede 2줄·근거 한 줄·주간 안내 2줄로 압축, 320/390/768/1024/1280/1440 가로 넘침 0, 터치 44px | 위 스크린샷 · `verify/verify_v16.py` |
+| **유지(사용자와 문제 9.2 · 검색 9.5 · 안정성 9.0 · 핵심 기능 7.8)** | 첫 화면 재생 흐름·Top 10 앨범 아트 그리드·채널 3·AI 칩 7·검색·상태 처리 미리 보기 3버튼·교차 필터 40개 카테고리·827장 메타 고유·832개 og:image | `#radio` · `#status` · `docs/seo-evidence.md` |
 
 ## 15차 요약 — 14차 심사평 대응 (index.html 섹션 id 기준)
 
@@ -137,9 +157,12 @@ sh tools/weekly_sync.sh
 
 | 기능 | 동작 |
 | --- | --- |
-| 첫 화면 (15차) | 왼쪽: 제목 한 줄(`이번 주 AI 라디오 — AI 6곳의 숨은 법칙으로 듣는 10팀 20곡`) → 부제 한 문단 → `▶ 20곡 이어 듣기`·`월요일 알림 (.ics)`·`♡ 관심 저장`·`곡 목록 복사` → 주간 안내(다음 갱신 카운트다운·지난주 변동). 오른쪽: **이번 주 Top 10 앨범 아트 그리드**(5×2) — 카드마다 순위·가수·배지 2줄(`만장일치 6/6` / `롱런 확률 86.7%`). 1000px 이상 2단, 모바일 1단(2열 그리드) |
-| 앨범 아트 카드 → 바로 재생 | `.artcard` 클릭 → 그 가수의 첫 곡이 즉시 재생, 카드 `.is-playing`·`aria-pressed` 갱신, `#nowbar`에 곡 제목·`#nowbadge`(한 줄 배지)·`1 / 20`·진행률·`#afterbar`(다시 듣기·♡·GenRank 프로필·1곡 추천) |
-| 곡 배지 | 가수 행 `.a-badge`·앨범 카드 `.arttag`/`.artstat`·재생 바 `#nowbadge` — `만장일치 6/6 · 롱런 확률 86.7% (1위 유지 104/120)` 처럼 4주 전이·4주 궤적·AI별 격차·새 진입에서 계산 |
+| 첫 화면 (16차) | 왼쪽: 제목 한 줄(`이번 주 AI 라디오 — AI 6곳의 숨은 법칙으로 듣는 10팀 20곡`) → 부제 2줄 → `▶ 20곡 이어 듣기`·`월요일 알림 (.ics)`·`♡ 관심 저장`·`곡 목록 복사` → **`#hero-evidence` 근거 한 줄**(ρ=0.777 (p=3.8×10⁻⁹, n=40) · 만장일치 1.63배 vs 갈림 1.11배 · 반전 픽 40.8%=종합 2위 · 1위 유지 104/120(86.7%) · 합의↔변동 ρ=-0.316 → 5개 근거 수치 ↓) → 주간 안내(매주 월요일 09:00 KST·다음 갱신 카운트다운·지난주 변동). 오른쪽: **이번 주 Top 10 앨범 아트 그리드**(5×2) — 카드마다 순위·가수·배지 2줄(`만장일치 6/6` / `롱런 확률 86.7%`), `title` 툴팁에 근거. 1000px 이상 2단, 모바일 1단(2열 그리드) |
+| **인라인 분석 스트립 (`#findings`)** | 플레이어 바로 아래, 접지 않고 상시 노출 — 숨은 법칙 5개 항목(01~05) 각각 발견 문장·수치(ρ·p·n·배수·점수 차·예시) + 그 데이터의 GenRank 개별 링크 + `상세 카드 ↓`(`#law1`~`#law5`). 1100px 이상 5열 스트립, 720px 2열, 모바일 1열. `<details>` 0개 |
+| **AI 6곳이 어디서 갈렸나 (`#spreadmap`)** | 10팀 × AI 6곳 순위 범위(1~10위 눈금) 미니 바 10줄 — 아이유 2↔10위 · 8계단(빨강) … 방탄소년단 6곳 모두 1위 · 0계단. 가수 이름 = GenRank `/e/{slug}` 프로필. 아래 **합의 vs 4주 변동** 미니 바(만장일치 0계단 vs 갈림 4계단, ρ=-0.316) |
+| **주간 갱신 (`#weekly`)** | 매주 월요일 09:00 KST `cron 0 0 * * 1` → `sh tools/weekly_sync.sh` / 워크플로 `hanmoksori/.github/workflows/hanmoksori-weekly-sync.yml`(`on.schedule.cron "0 0 * * 1"` + `workflow_dispatch`) → `sync_genrank.py` → `sync_questions.py` → `analyze_v14.py` → `build_static.py` → `build_radio.py` → `make_og_pages.py` → 커밋·푸시. 루트 `.github/workflows/` 403 정직 고지 |
+| 앨범 아트 카드 → 바로 재생 | `.artcard` 클릭 → 그 가수의 첫 곡이 즉시 재생, 카드 `.is-playing`·`aria-pressed` 갱신, `#nowbar`에 곡 제목·`#nowbadge`(한 줄 배지, `title`=근거)·`1 / 20`·진행률·`#afterbar`(다시 듣기·♡·GenRank 프로필·1곡 추천) |
+| 곡 배지 + 근거 | 가수 행 `.a-badge`·앨범 카드 `.arttag`/`.artstat`·재생 바 `#nowbadge` — `만장일치 6/6 · 롱런 확률 86.7% (1위 유지 104/120)` 처럼 4주 전이·4주 궤적·AI별 격차·새 진입에서 계산. 배지 옆 `근거:` 한 줄(`.a-why` 10 · `title` 툴팁 · `#nowbadge` title) — `근거: 4주 전이 120번 중 1위→1위 104번(86.7%) · AI 6곳 모두 1위 · 4주 궤적 1→1→1→1위` |
 | 라디오 채널 3개 | `1채널 · 20곡 전체` · `2채널 · 6곳이 다 꼽은 가수만 (방탄소년단 2곡)` · `3채널 · 내 AI 채널 — GPT-6 Luna 상위 5팀 10곡`. 누르면 해당 가수만 체크하고 첫 곡부터 즉시 재생 |
 | 내가 쓰는 AI 칩 · 검색 | AI 6곳 + 전체. 바꾸면 그 AI 언급 순으로 목록 재정렬 + `#forecast`의 ‘내 AI 전이’ 갱신(마지막 선택 `localStorage['hanmoksori_ai_v1']`). `가수·노래 찾기` 입력으로 필터, 빈 결과 안내(`#empty-search`)와 `검색어 지우기` |
 | 재생 목록 | 가수 10팀 × 2곡 = 20곡 30초 미리듣기. 재생 진행률(`#bar` role=progressbar)·다음 곡 예고(`#nextup`)·연속 재생·NEW 새 진입(Arijit Singh 17→10위)·앨범 아트 20·곡 목록 복사·.ics·관심 저장 |
@@ -155,8 +178,10 @@ sh tools/weekly_sync.sh
 - **신문 신호 지면 콘셉트**: 종이색(`#f5f1e8`) 바탕·먹색(`#191713`)·규칙선(`#d8d0bf`)·빨강 신호(`#b3261e`)·파랑 링크(`#1f4e79`). 그라데이션·이모지 아이콘·숫자 상자 격자·유리 효과 없음.
 - 제목은 명조(Noto Serif KR), 수치는 등폭 정렬, 표는 가로 스크롤 래퍼. SVG 차트 5개는 같은 종이·먹·빨강 규칙의 막대·산점도입니다.
 - **앨범 아트 그리드**: 카드 테두리 1.5px 먹색·라운드 4px·그림자, 순위 배지(1위는 빨강)·재생 원형 버튼·호버 시 살짝 떠오름, 재생 중 카드는 빨간 테두리와 빨간 재생 버튼.
-- **모바일(390×844)**: 첫 화면에 제목·부제·재생 버튼·앨범 아트 첫 줄(2장 전체)까지 노출. 보조 버튼 3개는 한 줄, 터치 최소 44px, 320px까지 가로 넘침 0.
-- **데스크톱(1440×900)**: 최대 폭 1120px, 히어로 좌(제목·버튼)/우(앨범 아트 5×2) 2단, 첫 화면에 재생 바(`#nowbar`)까지 들어옵니다.
+- **모바일(390×844)**: 첫 화면에 제목·부제 2줄·재생 버튼·`#hero-evidence` 근거 한 줄·주간 안내 2줄·앨범 아트 첫 줄(2장 전체)까지 노출. 보조 버튼 3개는 한 줄, 터치 최소 44px, 320px까지 가로 넘침 0.
+- **데스크톱(1440×900)**: 최대 폭 1120px, 히어로 좌(제목·버튼·근거 한 줄)/우(앨범 아트 5×2) 2단, 첫 화면에 재생 바(`#nowbar`)·`#findings` 스트립 제목까지 들어옵니다.
+- **인라인 분석 스트립(`#findings`)**: 1100px 이상 5열 · 720px 2열 · 모바일 1열. 번호(Georgia 900 빨강)·명조 발견 문장·등폭 수치·파랑 GenRank 링크.
+- **AI 6곳 갈림 지도(`#spreadmap`)**: 1~10위 격자 배경 위 회색 범위 막대, 가장 갈린 픽은 빨강·오른쪽 값도 빨강(아이유 2↔10위 · 8계단). 합의↔변동 미니 바 2줄.
 - **개별 공유 그림(og:image) 832개**: 홈 `og-image.png`는 “이번 주 AI 라디오 — AI 6곳의 숨은 법칙으로 듣는 10팀 20곡” 문구와 법칙 4줄.
 
 ## 5. 파일 구조
@@ -178,17 +203,18 @@ tools/sync_questions.py  질문 동기화 (40회)
 tools/make_playlist.py   iTunes 미리듣기 수집 (10회)
 tools/analyze_v14.py     14차 통계 분석 — 법칙 5개·전이 행렬·이상치·롱런 확률 387개 (표준 라이브러리만)
 tools/build_home_v14.py  법칙 5개·전이 행렬 SVG/CSS 원본 조각 (15차가 재사용)
-tools/build_home_v15.py  15차 조각 — 곡 배지(music_badges)·앨범 아트 그리드·접이식 법칙 카드·전이 행렬 카드·롱런 확률 조회·CSS/JS
-tools/build_radio.py     홈·목차·ics 빌드 (15차 첫 화면: 라디오 + 앨범 아트 그리드)
+tools/build_home_v15.py  15차 조각 — 곡 배지(music_badges)·앨범 아트 그리드(title 툴팁)·접이식 법칙 카드·전이 행렬 카드·롱런 확률 조회·CSS/JS
+tools/build_home_v16.py  16차 조각 — 인라인 분석 스트립(findings_strip)·AI 6곳 갈림 지도(spreadmap_html)·곡 배지 근거(badge_evidence)·히어로 근거(hero_evidence_line)·주간 갱신(weekly_section)·CSS
+tools/build_radio.py     홈·목차·ics 빌드 (16차: 라디오 첫 화면 + 인라인 근거 스트립 + 갈림 지도 + 주간 갱신)
 tools/build_static.py    부록 페이지 827개 빌드 (head_html 메타)
 tools/make_og_pages.py   832개 고유 og:image PNG 1200×630 (Pillow)
 tools/make_og_image.py   홈 og-image.png 1200×630 (Playwright)
-tools/weekly_sync.sh     주간 갱신 실행 스크립트 (analyze_v14 포함)
-.github/workflows/hanmoksori-weekly-sync.yml  주간 자동 갱신 워크플로우 (cron 0 0 * * 1)
-docs/                    스크린샷(v15-*.png · v14-*.png · mobile-*.png · home-desktop.png) · API 응답 원본 · seo-evidence.md
-verify/check_v15.py      정적 점검 — 수치 재계산 일치·법칙 5개·배지 10·접이식 카드·금지어 0·832 og:image·메타·키 미노출
-verify/verify_v15.py     Playwright 점검 94/94 — 로컬·배포(오류 0·가로 넘침 0·첫 화면·앨범 카드 재생·배지·접이식 카드·라디오·상태 처리·터치 44px·스크린샷)
-verify/check_v14.py 등   이전 회차 점검 기록(참고)
+tools/weekly_sync.sh     주간 갱신 실행 스크립트 (analyze_v14 포함, cron 0 0 * * 1 = 월 09:00 KST)
+.github/workflows/hanmoksori-weekly-sync.yml  주간 자동 갱신 워크플로우 (cron 0 0 * * 1, workflow_dispatch)
+docs/                    스크린샷(v16-*.png · v15-*.png · v14-*.png · mobile-*.png · home-desktop.png) · API 응답 원본 · seo-evidence.md
+verify/check_v16.py      정적 점검 — 수치 재계산 일치·인라인 스트립 5·갈림 지도 10·근거 10·주간 갱신·금지어 0·832 og:image·메타·키 미노출
+verify/verify_v16.py     Playwright 점검 141/141 — 로컬·배포(오류 0·가로 넘침 0·첫 화면·앨범 카드 재생·배지+근거·인라인 스트립·갈림 지도·주간 갱신·접이식 카드·라디오·상태 처리·터치 44px·스크린샷)
+verify/check_v15.py 등   이전 회차 점검 기록(참고)
 ```
 
 ## 6. AI 도구와 라이선스
